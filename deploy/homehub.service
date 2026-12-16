@@ -1,0 +1,17 @@
+[Unit]
+Description=HomeHub Smart Home Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/homehub
+EnvironmentFile=/opt/homehub/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/homehub/build
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

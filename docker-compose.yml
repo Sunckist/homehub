@@ -1,0 +1,16 @@
+services:
+  homehub:
+    build: .
+    container_name: homehub
+    restart: unless-stopped
+    # Host networking enables mDNS discovery for IKEA Dirigera and future Google TV broadcasts on your LAN
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      - PORT=${PORT:-3000}
+      - HOST=0.0.0.0
+      - DATA_DIR=/app/data
+      - TZ=Europe/Stockholm
+    volumes:
+      - ./data:/app/data
