@@ -5,6 +5,12 @@
   type FilterType = 'all' | 'device' | 'rule' | 'scene' | 'integration';
   let filter = $state<FilterType>('all');
 
+  const lights = $derived(hubStore.devices.filter((d) => d.kind === 'light'));
+  const activeLights = $derived(lights.filter((d) => Boolean(d.state.on)));
+  const connectedIntegrations = $derived(
+    hubStore.integrations.filter((i) => i.status === 'connected').length
+  );
+
   const statusStyles: Record<IntegrationStatus, string> = {
     connected: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
     starting: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
@@ -29,6 +35,10 @@
         return `Enhet borttagen: ${event.deviceId}`;
       case 'scene.triggered':
         return `Scen aktiverad: ${event.sceneName ?? event.sceneId}`;
+      case 'scene.upserted':
+        return `Scen sparad: ${event.scene.name} (${event.scene.id})`;
+      case 'scene.removed':
+        return `Scen borttagen: ${event.sceneId}`;
       case 'integration.status':
         return `${event.health.name}: ${event.health.status}${event.health.message ? ` — ${event.health.message}` : ''}`;
       case 'rule.triggered':
@@ -69,6 +79,31 @@
       </button>
     </div>
 
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+        <p class="text-xs text-slate-400">Tända lampor</p>
+        <p class="mt-1 text-2xl font-semibold text-white tabular-nums">
+          {activeLights.length}
+          <span class="text-sm font-normal text-slate-500">/ {lights.length}</span>
+        </p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+        <p class="text-xs text-slate-400">Enheter totalt</p>
+        <p class="mt-1 text-2xl font-semibold text-white tabular-nums">{hubStore.devices.length}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+        <p class="text-xs text-slate-400">Scener</p>
+        <p class="mt-1 text-2xl font-semibold text-white tabular-nums">{hubStore.scenes.length}</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+        <p class="text-xs text-slate-400">Integrationer</p>
+        <p class="mt-1 text-2xl font-semibold text-white tabular-nums">
+          {connectedIntegrations}
+          <span class="text-sm font-normal text-slate-500">/ {hubStore.integrations.length}</span>
+        </p>
+      </div>
+    </div>
+
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {#each hubStore.integrations as integration (integration.id)}
         <article class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
@@ -104,7 +139,7 @@
         {#each [
           { id: 'all', label: 'Alla' },
           { id: 'device', label: 'Enheter' },
-          { id: 'rule', label: 'Regler' },
+          { id: 'rule', label: 'Automationer' },
           { id: 'scene', label: 'Scener' },
           { id: 'integration', label: 'Integrationer' }
         ] as tab}

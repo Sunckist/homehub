@@ -93,7 +93,23 @@ export class StateStore {
   }
 
   upsertScene(scene: Scene): void {
-    this.scenes.set(scene.id, { ...scene });
+    const cloned = { ...scene };
+    this.scenes.set(cloned.id, cloned);
+    this.bus.emit({
+      type: 'scene.upserted',
+      scene: cloned
+    });
+  }
+
+  removeScene(sceneId: string): boolean {
+    const deleted = this.scenes.delete(sceneId);
+    if (deleted) {
+      this.bus.emit({
+        type: 'scene.removed',
+        sceneId
+      });
+    }
+    return deleted;
   }
 
   removeIntegrationEntities(integrationId: string): void {

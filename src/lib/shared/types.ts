@@ -62,7 +62,9 @@ export interface Scene {
   integrationId: string;
   externalId: string;
   name: string;
+  description?: string;
   icon?: string;
+  editable?: boolean;
 }
 
 export const DeviceCommandSchema = z.discriminatedUnion('type', [
@@ -124,6 +126,14 @@ export type HubEvent =
       sceneName?: string;
     })
   | (BaseHubEvent & {
+      type: 'scene.upserted';
+      scene: Scene;
+    })
+  | (BaseHubEvent & {
+      type: 'scene.removed';
+      sceneId: string;
+    })
+  | (BaseHubEvent & {
       type: 'integration.status';
       health: IntegrationHealth;
     })
@@ -145,6 +155,8 @@ export type HubEventInput =
   | Omit<Extract<HubEvent, { type: 'device.updated' }>, 'id' | 'timestamp'>
   | Omit<Extract<HubEvent, { type: 'device.removed' }>, 'id' | 'timestamp'>
   | Omit<Extract<HubEvent, { type: 'scene.triggered' }>, 'id' | 'timestamp'>
+  | Omit<Extract<HubEvent, { type: 'scene.upserted' }>, 'id' | 'timestamp'>
+  | Omit<Extract<HubEvent, { type: 'scene.removed' }>, 'id' | 'timestamp'>
   | Omit<Extract<HubEvent, { type: 'integration.status' }>, 'id' | 'timestamp'>
   | Omit<Extract<HubEvent, { type: 'rule.triggered' }>, 'id' | 'timestamp'>
   | Omit<Extract<HubEvent, { type: 'rule.action_failed' }>, 'id' | 'timestamp'>;

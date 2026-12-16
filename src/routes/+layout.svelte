@@ -16,7 +16,8 @@
 
   const navItems = [
     { href: '/', label: 'Dashboard' },
-    { href: '/rules', label: 'Regler' },
+    { href: '/scenes', label: 'Scener' },
+    { href: '/rules', label: 'Automationer' },
     { href: '/system', label: 'System & Logg' }
   ];
 
