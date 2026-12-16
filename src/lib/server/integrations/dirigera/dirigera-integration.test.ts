@@ -18,7 +18,7 @@ function createFakeClient() {
   const client: DirigeraClientPort = {
     rooms: {
       list: vi.fn(async () => [
-        { id: 'r1', name: 'Vardagsrum', color: 'ikea_green_no_65', icon: 'rooms_sofa' } as DirigeraRoom
+        { id: 'r1', name: 'Living Room', color: 'ikea_green_no_65', icon: 'rooms_sofa' } as DirigeraRoom
       ])
     },
     lights: {
@@ -30,9 +30,9 @@ function createFakeClient() {
           isReachable: true,
           lastSeen: '2026-12-16T20:00:00Z',
           capabilities: { canSend: [], canReceive: ['isOn', 'lightLevel', 'colorTemperature'] },
-          room: { id: 'r1', name: 'Vardagsrum' },
+          room: { id: 'r1', name: 'Living Room' },
           attributes: {
-            customName: 'Taklampa',
+            customName: 'Ceiling Light',
             model: 'TRADFRI',
             isOn: false,
             lightLevel: 100,
@@ -53,8 +53,8 @@ function createFakeClient() {
           deviceType: 'outlet',
           isReachable: true,
           lastSeen: '2026-12-16T20:00:00Z',
-          room: { id: 'r1', name: 'Vardagsrum' },
-          attributes: { customName: 'Uttag', model: 'TRETAKT', isOn: false }
+          room: { id: 'r1', name: 'Living Room' },
+          attributes: { customName: 'Outlet', model: 'TRETAKT', isOn: false }
         } as unknown as DirigeraOutlet
       ]),
       setIsOn: vi.fn(async () => {})
@@ -63,7 +63,7 @@ function createFakeClient() {
       list: vi.fn(async () => [
         {
           id: 's1',
-          info: { name: 'Kväll', icon: 'scenes_moon' },
+          info: { name: 'Evening', icon: 'scenes_moon' },
           type: 'userScene',
           actions: [],
           commands: []

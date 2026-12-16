@@ -23,8 +23,8 @@ describe('HubScenesService & JsonFileSceneStore', () => {
 
     const store = await JsonFileSceneStore.load(filePath);
     const created = await store.create({
-      name: 'Läsläge',
-      description: 'Varmt ljus vid soffan',
+      name: 'Reading Mode',
+      description: 'Warm light by the sofa',
       actions: [
         {
           type: 'device_command',
@@ -36,11 +36,11 @@ describe('HubScenesService & JsonFileSceneStore', () => {
 
     const reloaded = await JsonFileSceneStore.load(filePath);
     expect(reloaded.list()).toHaveLength(1);
-    expect(reloaded.get(created.id)?.name).toBe('Läsläge');
+    expect(reloaded.get(created.id)?.name).toBe('Reading Mode');
 
-    await reloaded.update(created.id, { ...created, name: 'Läskväll' });
+    await reloaded.update(created.id, { ...created, name: 'Evening Reading' });
     const reloaded2 = await JsonFileSceneStore.load(filePath);
-    expect(reloaded2.get(created.id)?.name).toBe('Läskväll');
+    expect(reloaded2.get(created.id)?.name).toBe('Evening Reading');
 
     expect(await reloaded2.delete(created.id)).toBe(true);
     const reloaded3 = await JsonFileSceneStore.load(filePath);
@@ -59,7 +59,7 @@ describe('HubScenesService & JsonFileSceneStore', () => {
     await integrations.startAll();
 
     const { scene, customScene } = await sceneService.createScene({
-      name: 'Filmstämning',
+      name: 'Movie Ambience',
       actions: [
         {
           type: 'device_command',

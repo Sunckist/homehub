@@ -19,9 +19,9 @@ export class MockIntegration implements Integration {
     const now = new Date().toISOString();
 
     const rooms: Room[] = [
-      { id: makeEntityId(this.id, 'living-room'), integrationId: this.id, externalId: 'living-room', name: 'Vardagsrum', icon: 'rooms_sofa' },
-      { id: makeEntityId(this.id, 'kitchen'), integrationId: this.id, externalId: 'kitchen', name: 'Kök', icon: 'rooms_kitchen' },
-      { id: makeEntityId(this.id, 'bedroom'), integrationId: this.id, externalId: 'bedroom', name: 'Sovrum', icon: 'rooms_bed' }
+      { id: makeEntityId(this.id, 'living-room'), integrationId: this.id, externalId: 'living-room', name: 'Living Room', icon: 'rooms_sofa' },
+      { id: makeEntityId(this.id, 'kitchen'), integrationId: this.id, externalId: 'kitchen', name: 'Kitchen', icon: 'rooms_kitchen' },
+      { id: makeEntityId(this.id, 'bedroom'), integrationId: this.id, externalId: 'bedroom', name: 'Bedroom', icon: 'rooms_bed' }
     ];
 
     for (const room of rooms) {
@@ -33,10 +33,10 @@ export class MockIntegration implements Integration {
         id: makeEntityId(this.id, 'sofa-lamp'),
         integrationId: this.id,
         externalId: 'sofa-lamp',
-        name: 'Sofflampa',
+        name: 'Sofa Lamp',
         icon: 'lighting_floor_lamp',
         roomId: makeEntityId(this.id, 'living-room'),
-        roomName: 'Vardagsrum',
+        roomName: 'Living Room',
         kind: 'light',
         reachable: true,
         capabilities: ['power', 'brightness', 'color_temp'],
@@ -47,10 +47,10 @@ export class MockIntegration implements Integration {
         id: makeEntityId(this.id, 'window-lamp'),
         integrationId: this.id,
         externalId: 'window-lamp',
-        name: 'Fönsterlampa',
+        name: 'Window Lamp',
         icon: 'lighting_pendant_light',
         roomId: makeEntityId(this.id, 'living-room'),
-        roomName: 'Vardagsrum',
+        roomName: 'Living Room',
         kind: 'light',
         reachable: true,
         capabilities: ['power', 'brightness'],
@@ -63,7 +63,7 @@ export class MockIntegration implements Integration {
         externalId: 'google-tv',
         name: 'Google TV',
         roomId: makeEntityId(this.id, 'living-room'),
-        roomName: 'Vardagsrum',
+        roomName: 'Living Room',
         kind: 'media_player',
         reachable: true,
         capabilities: ['media_playback'],
@@ -74,10 +74,10 @@ export class MockIntegration implements Integration {
         id: makeEntityId(this.id, 'kitchen-ceiling'),
         integrationId: this.id,
         externalId: 'kitchen-ceiling',
-        name: 'Taklampa',
+        name: 'Ceiling Light',
         icon: 'lighting_chandelier',
         roomId: makeEntityId(this.id, 'kitchen'),
-        roomName: 'Kök',
+        roomName: 'Kitchen',
         kind: 'light',
         reachable: true,
         capabilities: ['power', 'brightness', 'color_temp'],
@@ -88,9 +88,9 @@ export class MockIntegration implements Integration {
         id: makeEntityId(this.id, 'coffee-plug'),
         integrationId: this.id,
         externalId: 'coffee-plug',
-        name: 'Kaffebryggare',
+        name: 'Coffee Maker',
         roomId: makeEntityId(this.id, 'kitchen'),
-        roomName: 'Kök',
+        roomName: 'Kitchen',
         kind: 'outlet',
         reachable: true,
         capabilities: ['power'],
@@ -101,10 +101,10 @@ export class MockIntegration implements Integration {
         id: makeEntityId(this.id, 'bedside-lamp'),
         integrationId: this.id,
         externalId: 'bedside-lamp',
-        name: 'Sänglampa',
+        name: 'Bedside Lamp',
         icon: 'lighting_nightstand_light',
         roomId: makeEntityId(this.id, 'bedroom'),
-        roomName: 'Sovrum',
+        roomName: 'Bedroom',
         kind: 'light',
         reachable: true,
         capabilities: ['power', 'brightness', 'color_temp'],
@@ -118,16 +118,16 @@ export class MockIntegration implements Integration {
     }
 
     const scenes: Scene[] = [
-      { id: makeEntityId(this.id, 'evening-cozy'), integrationId: this.id, externalId: 'evening-cozy', name: 'Kvällsmys', icon: 'moon' },
-      { id: makeEntityId(this.id, 'movie-mode'), integrationId: this.id, externalId: 'movie-mode', name: 'Bioläge', icon: 'film' },
-      { id: makeEntityId(this.id, 'all-off'), integrationId: this.id, externalId: 'all-off', name: 'Släck allt', icon: 'power' }
+      { id: makeEntityId(this.id, 'evening-cozy'), integrationId: this.id, externalId: 'evening-cozy', name: 'Evening Cozy', icon: 'moon' },
+      { id: makeEntityId(this.id, 'movie-mode'), integrationId: this.id, externalId: 'movie-mode', name: 'Movie Mode', icon: 'film' },
+      { id: makeEntityId(this.id, 'all-off'), integrationId: this.id, externalId: 'all-off', name: 'All Off', icon: 'power' }
     ];
 
     for (const scene of scenes) {
       ctx.state.upsertScene(scene);
     }
 
-    ctx.reportStatus('connected', 'Simulerade IKEA-enheter + Google TV redo');
+    ctx.reportStatus('connected', 'Simulated IKEA devices + Google TV ready');
   }
 
   async stop(): Promise<void> {

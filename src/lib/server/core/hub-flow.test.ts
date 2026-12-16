@@ -24,7 +24,7 @@ describe('HomeHub end-to-end flow with MockIntegration', () => {
 
     await ruleStore.create({
       id: 'tv-play-dim',
-      name: 'Bioläge när Google TV spelar',
+      name: 'Movie mode when Google TV plays',
       enabled: true,
       cooldownMs: 0,
       trigger: {
@@ -42,7 +42,7 @@ describe('HomeHub end-to-end flow with MockIntegration', () => {
 
     await ruleStore.create({
       id: 'tv-pause-brighten',
-      name: 'Höj ljuset vid paus',
+      name: 'Brighten light on pause',
       enabled: true,
       cooldownMs: 0,
       trigger: {

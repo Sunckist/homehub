@@ -71,7 +71,7 @@ describe('Rule evaluator', () => {
       id: 'dirigera:sofa',
       integrationId: 'dirigera',
       externalId: 'sofa',
-      name: 'Sofflampa',
+      name: 'Sofa Lamp',
       kind: 'light',
       reachable: true,
       capabilities: ['power', 'brightness'],
