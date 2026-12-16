@@ -6,5 +6,6 @@ data
 .env
 .env.*
 !.env.example
+scripts/deploy-pi.sh
 .DS_Store
 coverage

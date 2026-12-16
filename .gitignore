@@ -7,6 +7,9 @@ data
 .env
 .env.*
 !.env.example
+AGENTS.local.md
+.agents/rules/local.md
+scripts/deploy-pi.sh
 .DS_Store
 *.log
 coverage
