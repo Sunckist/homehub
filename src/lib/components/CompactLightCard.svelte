@@ -13,9 +13,7 @@
   const LONG_PRESS_DELAY_MS = 350;
   const DOUBLE_TAP_WINDOW_MS = 260;
   const DIRECTION_RESET_MS = 4000;
-  const DIM_TICK_MS = 85;
-  const DIM_STEP = 4;
-  const SEND_THROTTLE_MS = 180;
+  const MS_PER_PERCENT = 30; // ~3.0s for a full 1% -> 100% hardware fade
 
   let busy = $state(false);
   let dimming = $state(false);
@@ -25,28 +23,42 @@
   let activeDirection = $state<1 | -1>(1);
 
   let holdTimeout: ReturnType<typeof setTimeout> | null = null;
-  let dimInterval: ReturnType<typeof setInterval> | null = null;
+  let rafId: number | null = null;
   let singleTapTimeout: ReturnType<typeof setTimeout> | null = null;
   let tempIndicatorTimeout: ReturnType<typeof setTimeout> | null = null;
-  let lastSentAt = 0;
   let lastDimEndedAt = 0;
   let isPointerDown = false;
   let didLongPress = false;
+  let rampStartLevel = 1;
+  let rampTargetLevel = 100;
+  let rampStartedAt = 0;
+  let rampDurationMs = 0;
 
   const isOn = $derived(Boolean(device.state.on));
   const canDim = $derived(device.capabilities.includes('brightness'));
   const canColorTemp = $derived(device.capabilities.includes('color_temp'));
   const currentBrightness = $derived(brightnessDraft ?? device.state.brightness ?? 100);
-  const lightColor = $derived(colorTempToCss(canColorTemp ? (tempIndicator ?? device.state.colorTemp) : undefined));
+  const lightColor = $derived(
+    colorTempToCss(canColorTemp ? (tempIndicator ?? device.state.colorTemp) : undefined)
+  );
 
   const colorTempSteps = $derived.by(() => {
-    const min = device.state.colorTempMin ?? 2200;
-    const max = device.state.colorTempMax ?? 4000;
-    const standard = [2200, 2700, 3300, 4000];
-    const inRange = standard.filter((k) => k >= min && k <= max);
-    if (inRange.length >= 2) return inRange;
-    const mid = Math.round((min + max) / 2 / 50) * 50;
-    return [min, mid, max];
+    const rawMin = device.state.colorTempMin ?? 2200;
+    const rawMax = device.state.colorTempMax ?? 4000;
+    const low = Math.min(rawMin, rawMax);
+    const high = Math.max(rawMin, rawMax);
+
+    const candidates =
+      high >= 4800 ? [low, 2700, 4000, high] : [low, 2700, 3300, high];
+
+    const steps: number[] = [];
+    for (const k of candidates) {
+      const clamped = Math.max(low, Math.min(high, Math.round(k)));
+      if (steps.every((existing) => Math.abs(existing - clamped) >= 250)) {
+        steps.push(clamped);
+      }
+    }
+    return steps.sort((a, b) => a - b);
   });
 
   function clearHoldTimers() {
@@ -54,9 +66,9 @@
       clearTimeout(holdTimeout);
       holdTimeout = null;
     }
-    if (dimInterval) {
-      clearInterval(dimInterval);
-      dimInterval = null;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
     }
   }
 
@@ -77,13 +89,18 @@
   }
 
   async function cycleColorTemp() {
-    const current = device.state.colorTemp ?? colorTempSteps[0];
-    const next =
-      colorTempSteps.find((k) => k > current + 75) ?? colorTempSteps[0];
+    if (colorTempSteps.length === 0) return;
+    const current = tempIndicator ?? device.state.colorTemp ?? colorTempSteps[0];
+    const next = colorTempSteps.find((k) => k > current + 150) ?? colorTempSteps[0];
 
     showTempBriefly(next);
     busy = true;
-    await hubStore.sendCommand(device.id, { type: 'set_light', on: true, colorTemp: next });
+    await hubStore.sendCommand(device.id, {
+      type: 'set_light',
+      ...(isOn ? {} : { on: true }),
+      colorTemp: next,
+      transitionMs: 300
+    });
     busy = false;
   }
 
@@ -93,18 +110,33 @@
     busy = false;
   }
 
-  function startDimming() {
+  function animateRamp() {
+    if (!dimming) return;
+    const elapsed = performance.now() - rampStartedAt;
+    const progress = rampDurationMs > 0 ? Math.min(1, elapsed / rampDurationMs) : 1;
+    brightnessDraft = Math.round(rampStartLevel + (rampTargetLevel - rampStartLevel) * progress);
+
+    if (progress < 1) {
+      rafId = requestAnimationFrame(animateRamp);
+    } else {
+      rafId = null;
+    }
+  }
+
+  async function startDimming() {
     if (!canDim || !device.reachable) return;
 
     clearSingleTapTimer();
     didLongPress = true;
     dimming = true;
 
-    let level = isOn ? (device.state.brightness ?? 50) : 5;
+    const wasOff = !isOn;
+    const startLevel = wasOff ? 1 : (device.state.brightness ?? 50);
     const isFreshHold = Date.now() - lastDimEndedAt > DIRECTION_RESET_MS;
-    if (!isOn || level <= 1) {
+
+    if (wasOff || startLevel <= 1) {
       activeDirection = 1;
-    } else if (level >= 100) {
+    } else if (startLevel >= 100) {
       activeDirection = -1;
     } else if (isFreshHold) {
       activeDirection = 1;
@@ -112,23 +144,31 @@
       activeDirection = lastDirection === 1 ? -1 : 1;
     }
     lastDirection = activeDirection;
-    brightnessDraft = level;
-    lastSentAt = 0;
 
-    dimInterval = setInterval(() => {
-      level = Math.max(1, Math.min(100, level + activeDirection * DIM_STEP));
-      brightnessDraft = level;
+    rampStartLevel = startLevel;
+    rampTargetLevel = activeDirection === 1 ? 100 : 1;
+    rampDurationMs = Math.max(150, Math.abs(rampTargetLevel - rampStartLevel) * MS_PER_PERCENT);
+    brightnessDraft = startLevel;
+    rampStartedAt = performance.now();
+    rafId = requestAnimationFrame(animateRamp);
 
-      const now = Date.now();
-      if (now - lastSentAt >= SEND_THROTTLE_MS) {
-        lastSentAt = now;
-        void hubStore.sendCommand(device.id, { type: 'set_light', on: true, brightness: level });
-      }
+    if (wasOff) {
+      await hubStore.sendCommand(device.id, {
+        type: 'set_light',
+        on: true,
+        brightness: 1,
+        transitionMs: 0
+      });
+      if (!dimming) return;
+      rampStartedAt = performance.now();
+    }
 
-      if (level === 1 || level === 100) {
-        clearHoldTimers();
-      }
-    }, DIM_TICK_MS);
+    // Single smooth hardware fade to the endpoint; release locks the exact level
+    void hubStore.sendCommand(device.id, {
+      type: 'set_light',
+      brightness: rampTargetLevel,
+      transitionMs: rampDurationMs
+    });
   }
 
   function handlePointerDown(event: PointerEvent) {
@@ -140,7 +180,9 @@
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
 
     if (canDim) {
-      holdTimeout = setTimeout(startDimming, LONG_PRESS_DELAY_MS);
+      holdTimeout = setTimeout(() => {
+        void startDimming();
+      }, LONG_PRESS_DELAY_MS);
     }
   }
 
@@ -156,8 +198,8 @@
       if (finalLevel !== null) {
         await hubStore.sendCommand(device.id, {
           type: 'set_light',
-          on: true,
-          brightness: finalLevel
+          brightness: finalLevel,
+          transitionMs: 80
         });
       }
       brightnessDraft = null;

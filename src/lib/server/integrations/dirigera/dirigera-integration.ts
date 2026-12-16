@@ -77,8 +77,9 @@ export class DirigeraIntegration implements Integration {
         }
 
         const statePatch: Record<string, unknown> = {};
+        const transitionTime = command.transitionMs;
 
-        if (command.on !== undefined) {
+        if (command.on !== undefined && command.on !== device?.state.on) {
           await this.client.lights.setIsOn({ id: externalId, isOn: command.on });
           statePatch.on = command.on;
         }
@@ -88,7 +89,11 @@ export class DirigeraIntegration implements Integration {
             await this.client.lights.setIsOn({ id: externalId, isOn: false });
             statePatch.on = false;
           } else {
-            await this.client.lights.setLightLevel({ id: externalId, lightLevel });
+            await this.client.lights.setLightLevel({
+              id: externalId,
+              lightLevel,
+              ...(transitionTime !== undefined ? { transitionTime } : {})
+            });
             statePatch.brightness = lightLevel;
             if (command.on === undefined) {
               statePatch.on = true;
@@ -96,15 +101,26 @@ export class DirigeraIntegration implements Integration {
           }
         }
         if (command.colorTemp !== undefined) {
-          const colorTemperature = Math.round(command.colorTemp);
-          await this.client.lights.setLightTemperature({ id: externalId, colorTemperature });
+          let colorTemperature = Math.round(command.colorTemp);
+          if (device?.state.colorTempMin !== undefined) {
+            colorTemperature = Math.max(device.state.colorTempMin, colorTemperature);
+          }
+          if (device?.state.colorTempMax !== undefined) {
+            colorTemperature = Math.min(device.state.colorTempMax, colorTemperature);
+          }
+          await this.client.lights.setLightTemperature({
+            id: externalId,
+            colorTemperature,
+            ...(transitionTime !== undefined ? { transitionTime } : {})
+          });
           statePatch.colorTemp = colorTemperature;
         }
         if (command.colorHue !== undefined && command.colorSaturation !== undefined) {
           await this.client.lights.setLightColor({
             id: externalId,
             colorHue: command.colorHue,
-            colorSaturation: command.colorSaturation
+            colorSaturation: command.colorSaturation,
+            ...(transitionTime !== undefined ? { transitionTime } : {})
           });
           statePatch.colorHue = command.colorHue;
           statePatch.colorSaturation = command.colorSaturation;

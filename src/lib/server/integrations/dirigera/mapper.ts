@@ -52,18 +52,21 @@ export function mapDirigeraLight(light: DirigeraLight): Device {
     capabilities.push('color_hs');
   }
 
+  const rawMin = light.attributes.colorTemperatureMin;
+  const rawMax = light.attributes.colorTemperatureMax;
+  const colorTempMin =
+    rawMin !== undefined && rawMax !== undefined ? Math.min(rawMin, rawMax) : rawMin;
+  const colorTempMax =
+    rawMin !== undefined && rawMax !== undefined ? Math.max(rawMin, rawMax) : rawMax;
+
   const state: DeviceState = {
     on: Boolean(light.attributes.isOn),
     ...(light.attributes.lightLevel !== undefined ? { brightness: light.attributes.lightLevel } : {}),
     ...(light.attributes.colorTemperature !== undefined
       ? { colorTemp: light.attributes.colorTemperature }
       : {}),
-    ...(light.attributes.colorTemperatureMin !== undefined
-      ? { colorTempMin: light.attributes.colorTemperatureMin }
-      : {}),
-    ...(light.attributes.colorTemperatureMax !== undefined
-      ? { colorTempMax: light.attributes.colorTemperatureMax }
-      : {}),
+    ...(colorTempMin !== undefined ? { colorTempMin } : {}),
+    ...(colorTempMax !== undefined ? { colorTempMax } : {}),
     ...(light.attributes.colorHue !== undefined ? { colorHue: light.attributes.colorHue } : {}),
     ...(light.attributes.colorSaturation !== undefined
       ? { colorSaturation: light.attributes.colorSaturation }
