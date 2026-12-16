@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SunIcon from '$lib/components/SunIcon.svelte';
+  import LightIcon from '$lib/components/LightIcon.svelte';
   import { colorTempToCss } from '$lib/client/light-color';
   import type { Device, PlaybackState } from '$lib/shared/types';
   import { hubStore } from '$lib/client/hub-store.svelte';
@@ -20,9 +20,7 @@
   const currentBrightness = $derived(brightnessDraft ?? device.state.brightness ?? 100);
   const brightnessPercent = $derived(Math.max(0, Math.min(100, ((currentBrightness - 1) / 99) * 100)));
   const currentColorTemp = $derived(colorTempDraft ?? device.state.colorTemp ?? 2700);
-  const lightColor = $derived(
-    colorTempToCss(device.capabilities.includes('color_temp') ? currentColorTemp : undefined)
-  );
+  const lightColor = $derived(colorTempToCss(colorTempDraft ?? device.state.colorTemp));
   const rawMinTemp = $derived(device.state.colorTempMin ?? 2200);
   const rawMaxTemp = $derived(device.state.colorTempMax ?? 4000);
   const minColorTemp = $derived(Math.min(rawMinTemp, rawMaxTemp));
@@ -139,7 +137,7 @@
             class="inline-flex transition-colors duration-200"
             style={isOn ? `color: ${lightColor};` : ''}
           >
-            <SunIcon lit={isOn} />
+            <LightIcon icon={device.icon} lit={isOn} />
           </span>
         {:else}
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
