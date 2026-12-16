@@ -1,5 +1,6 @@
 <script lang="ts">
   import { hubStore } from '$lib/client/hub-store.svelte';
+  import { currentLocale, t } from '$lib/client/i18n.svelte';
   import { formatActionHuman } from '$lib/shared/rule-presets';
   import type { CustomScene, CustomSceneInput, SceneAction } from '$lib/shared/scenes';
   import type { Device } from '$lib/shared/types';
@@ -46,11 +47,15 @@
   }
 
   function describeAction(a: SceneAction): string {
-    return formatActionHuman(a, {
-      device: lookupDevice,
-      room: lookupRoom,
-      scene: lookupScene
-    });
+    return formatActionHuman(
+      a,
+      {
+        device: lookupDevice,
+        room: lookupRoom,
+        scene: lookupScene
+      },
+      currentLocale()
+    );
   }
 
   function openNewScene() {
@@ -74,7 +79,7 @@
   function openSnapshotScene() {
     editingId = null;
     name = '';
-    description = 'Sparat nuläge från nuvarande belysning';
+    description = t('scenes.snapshotDescription');
     actions = powerDevices.map<SceneActionDraft>((device) => {
       if (device.kind === 'light') {
         return {
@@ -187,7 +192,7 @@
   async function saveScene(event: Event) {
     event.preventDefault();
     if (!name.trim() || actions.length === 0) {
-      hubStore.showToast('Fyll i namn och minst en åtgärd', 'error');
+      hubStore.showToast(t('scenes.validationMissing'), 'error');
       return;
     }
 
@@ -204,18 +209,18 @@
       });
       const json = await res.json();
       if (!res.ok) {
-        hubStore.showToast(json.error ?? 'Kunde inte spara scenen', 'error');
+        hubStore.showToast(json.error ?? t('scenes.saveFailed'), 'error');
         return;
       }
 
       if (editingId) {
         customScenes = customScenes.map((s) => (s.id === editingId ? json.customScene : s));
-        hubStore.showToast(`Uppdaterade scenen "${json.customScene.name}"`);
+        hubStore.showToast(t('scenes.updatedToast', { name: json.customScene.name }));
       } else {
         customScenes = [...customScenes, json.customScene].sort((a, b) =>
-          a.name.localeCompare(b.name, 'sv')
+          a.name.localeCompare(b.name, currentLocale())
         );
-        hubStore.showToast(`Skapade scenen "${json.customScene.name}"`);
+        hubStore.showToast(t('scenes.createdToast', { name: json.customScene.name }));
       }
       showEditor = false;
     } finally {
@@ -237,23 +242,23 @@
     const res = await fetch(`/api/scenes/${encodeURIComponent(scene.id)}`, { method: 'DELETE' });
     if (res.ok) {
       customScenes = customScenes.filter((s) => s.id !== scene.id);
-      hubStore.showToast(`Tog bort scenen "${scene.name}"`);
+      hubStore.showToast(t('scenes.deletedToast', { name: scene.name }));
     } else {
-      hubStore.showToast('Kunde inte ta bort scenen', 'error');
+      hubStore.showToast(t('scenes.deleteFailed'), 'error');
     }
   }
 </script>
 
 <svelte:head>
-  <title>Scener · HomeHub</title>
+  <title>{t('scenes.pageTitle')}</title>
 </svelte:head>
 
 <div class="space-y-8">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-semibold text-white">Scener</h1>
+      <h1 class="text-2xl font-semibold text-white">{t('scenes.title')}</h1>
       <p class="mt-1 text-sm text-slate-400">
-        Skapa och hantera förinställda ljuslägen som kan aktiveras från Dashboarden eller i Automationer.
+        {t('scenes.subtitle')}
       </p>
     </div>
 
@@ -264,7 +269,7 @@
           onclick={openSnapshotScene}
           class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800"
         >
-          + Spara nuläge som scen
+          {t('scenes.saveSnapshot')}
         </button>
       {/if}
       <button
@@ -272,7 +277,7 @@
         onclick={openNewScene}
         class="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-300"
       >
-        + Ny scen
+        {t('scenes.newScene')}
       </button>
     </div>
   </div>
@@ -283,26 +288,26 @@
       class="space-y-6 rounded-2xl border border-slate-700 bg-slate-900/90 p-5 shadow-xl"
     >
       <h2 class="text-lg font-semibold text-white">
-        {editingId ? 'Redigera scen' : 'Skapa ny scen'}
+        {editingId ? t('scenes.editTitle') : t('scenes.createTitle')}
       </h2>
 
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block">
-          <span class="text-xs font-medium text-slate-300">Namn</span>
+          <span class="text-xs font-medium text-slate-300">{t('common.name')}</span>
           <input
             type="text"
             required
             bind:value={name}
-            placeholder="t.ex. Middagsljus"
+            placeholder={t('scenes.namePlaceholder')}
             class="mt-1 w-full {controlClass}"
           />
         </label>
         <label class="block">
-          <span class="text-xs font-medium text-slate-300">Beskrivning (valfritt)</span>
+          <span class="text-xs font-medium text-slate-300">{t('common.descriptionOptional')}</span>
           <input
             type="text"
             bind:value={description}
-            placeholder="t.ex. Varmt, dämpat ljus i vardagsrum och kök"
+            placeholder={t('scenes.descriptionPlaceholder')}
             class="mt-1 w-full {controlClass}"
           />
         </label>
@@ -311,7 +316,7 @@
       <div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-xs font-semibold tracking-wider text-amber-400 uppercase">
-            Enheter & tillstånd i scenen
+            {t('scenes.actionsHeading')}
           </h3>
           <div class="flex flex-wrap gap-2">
             {#if lights.length > 0}
@@ -320,7 +325,7 @@
                 onclick={() => addAction('device_light')}
                 class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
               >
-                + Styr lampa
+                {t('scenes.addLight')}
               </button>
             {/if}
             {#if powerDevices.length > 0}
@@ -329,7 +334,7 @@
                 onclick={() => addAction('device_power')}
                 class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
               >
-                + På/Av enhet
+                {t('scenes.addPower')}
               </button>
             {/if}
             {#if hubStore.rooms.length > 0}
@@ -338,14 +343,14 @@
                 onclick={() => addAction('room_power')}
                 class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
               >
-                + Styr rum
+                {t('scenes.addRoom')}
               </button>
             {/if}
           </div>
         </div>
 
         {#if actions.length === 0}
-          <p class="text-xs text-slate-500">Lägg till minst en lampa, enhet eller ett rum.</p>
+          <p class="text-xs text-slate-500">{t('scenes.noActions')}</p>
         {:else}
           <div class="space-y-2">
             {#each actions as action, idx}
@@ -371,12 +376,12 @@
                         ? 'bg-amber-400'
                         : 'bg-slate-600'}"
                     ></span>
-                    {action.on ? 'Tänd' : 'Släck'}
+                    {action.on ? t('common.turnLightOn') : t('common.turnLightOff')}
                   </button>
 
                   {#if action.on}
                     <label class="flex items-center gap-2 text-sm text-slate-400">
-                      <span>Ljusstyrka:</span>
+                      <span>{t('common.brightnessLabel')}</span>
                       <input
                         type="number"
                         min="1"
@@ -388,7 +393,7 @@
                     </label>
                     {#if selectedLight?.capabilities.includes('color_temp')}
                       <label class="flex items-center gap-2 text-sm text-slate-400">
-                        <span>Färgtemp:</span>
+                        <span>{t('common.colorTempLabel')}</span>
                         <input
                           type="number"
                           min={selectedLight.state.colorTempMin ?? 2200}
@@ -409,19 +414,19 @@
                     {/each}
                   </select>
                   <select bind:value={action.on} class={controlClass}>
-                    <option value={true}>Slå på</option>
-                    <option value={false}>Slå av</option>
+                    <option value={true}>{t('common.powerOn')}</option>
+                    <option value={false}>{t('common.powerOff')}</option>
                   </select>
                 {:else if action.type === 'room_power'}
-                  <span class="text-sm text-slate-400">Rum:</span>
+                  <span class="text-sm text-slate-400">{t('common.roomLabel')}</span>
                   <select bind:value={action.roomId} class={controlClass}>
                     {#each hubStore.rooms as room}
                       <option value={room.id}>{room.name}</option>
                     {/each}
                   </select>
                   <select bind:value={action.on} class={controlClass}>
-                    <option value={true}>Tänd alla</option>
-                    <option value={false}>Släck alla</option>
+                    <option value={true}>{t('common.turnAllOn')}</option>
+                    <option value={false}>{t('common.turnAllOff')}</option>
                   </select>
                 {/if}
 
@@ -430,7 +435,7 @@
                   onclick={() => removeAction(idx)}
                   class="ml-auto text-xs text-rose-400 hover:text-rose-300"
                 >
-                  Ta bort
+                  {t('common.remove')}
                 </button>
               </div>
             {/each}
@@ -444,14 +449,14 @@
           onclick={() => (showEditor = false)}
           class="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800"
         >
-          Avbryt
+          {t('common.cancel')}
         </button>
         <button
           type="submit"
           disabled={saving}
           class="rounded-xl bg-amber-400 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {saving ? 'Sparar...' : editingId ? 'Spara ändringar' : 'Skapa scen'}
+          {saving ? t('common.saving') : editingId ? t('common.saveChanges') : t('scenes.createButton')}
         </button>
       </div>
     </form>
@@ -459,13 +464,13 @@
 
   <!-- HomeHub Custom Scenes -->
   <section class="space-y-3">
-    <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">Egna scener (HomeHub)</h2>
+    <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">{t('scenes.customHeading')}</h2>
 
     {#if customScenes.length === 0}
       <div class="rounded-2xl border border-dashed border-slate-800 p-8 text-center">
-        <p class="text-slate-300">Inga egna scener skapade ännu.</p>
+        <p class="text-slate-300">{t('scenes.emptyCustomTitle')}</p>
         <p class="mt-1 text-sm text-slate-500">
-          Klicka på <strong>+ Ny scen</strong> eller <strong>+ Spara nuläge som scen</strong> för att skapa din första.
+          {t('scenes.emptyCustomHintPrefix')}<strong>{t('scenes.newScene')}</strong>{t('scenes.emptyCustomHintOr')}<strong>{t('scenes.saveSnapshot')}</strong>{t('scenes.emptyCustomHintSuffix')}
         </p>
       </div>
     {:else}
@@ -494,7 +499,7 @@
                   <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
                   </svg>
-                  <span>Aktivera</span>
+                  <span>{t('common.activate')}</span>
                 </button>
                 <button
                   type="button"
@@ -504,7 +509,7 @@
                   <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l2.651 2.651M6 18l1.2-4.2L16.862 4.487a1.875 1.875 0 0 1 2.651 2.651L9.85 16.8 6 18z" />
                   </svg>
-                  <span>Redigera</span>
+                  <span>{t('common.edit')}</span>
                 </button>
                 <button
                   type="button"
@@ -514,7 +519,7 @@
                   <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16m-10 4v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
                   </svg>
-                  <span>Ta bort</span>
+                  <span>{t('common.delete')}</span>
                 </button>
               </div>
             </div>
@@ -536,7 +541,7 @@
   {#if externalScenes.length > 0}
     <section class="space-y-3">
       <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">
-        Scener från integrationer
+        {t('scenes.integrationHeading')}
       </h2>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {#each externalScenes as scene (scene.id)}
@@ -553,7 +558,7 @@
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
               </svg>
-              <span>Aktivera</span>
+              <span>{t('common.activate')}</span>
             </button>
           </article>
         {/each}

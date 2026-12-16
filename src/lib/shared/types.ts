@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { HubSettings } from './i18n';
 
 export const CapabilitySchema = z.enum([
   'power',
@@ -151,6 +152,10 @@ export type HubEvent =
       ruleId: string;
       ruleName: string;
       error: string;
+    })
+  | (BaseHubEvent & {
+      type: 'settings.updated';
+      settings: HubSettings;
     });
 
 export type HubEventInput =
@@ -162,7 +167,8 @@ export type HubEventInput =
   | Omit<Extract<HubEvent, { type: 'scene.removed' }>, 'id' | 'timestamp'>
   | Omit<Extract<HubEvent, { type: 'integration.status' }>, 'id' | 'timestamp'>
   | Omit<Extract<HubEvent, { type: 'rule.triggered' }>, 'id' | 'timestamp'>
-  | Omit<Extract<HubEvent, { type: 'rule.action_failed' }>, 'id' | 'timestamp'>;
+  | Omit<Extract<HubEvent, { type: 'rule.action_failed' }>, 'id' | 'timestamp'>
+  | Omit<Extract<HubEvent, { type: 'settings.updated' }>, 'id' | 'timestamp'>;
 
 export interface HubSnapshot {
   devices: Device[];

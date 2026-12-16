@@ -1,6 +1,7 @@
 <script lang="ts">
   import LightIcon from '$lib/components/LightIcon.svelte';
   import { hubStore } from '$lib/client/hub-store.svelte';
+  import { t } from '$lib/client/i18n.svelte';
   import { colorTempToCss } from '$lib/client/light-color';
   import type { Device } from '$lib/shared/types';
 
@@ -247,11 +248,13 @@
   onpointercancel={() => finishPointer(true)}
   onkeydown={handleKeyDown}
   oncontextmenu={(e) => e.preventDefault()}
-  aria-label={isOn ? `Släck ${device.name}` : `Tänd ${device.name}`}
+  aria-label={isOn
+    ? t('device.ariaTurnLightOff', { name: device.name })
+    : t('device.ariaTurnLightOn', { name: device.name })}
   title={[
-    'Kort tryck: tänd/släck',
-    canDim ? 'Långtryck: dimma' : null,
-    canColorTemp ? 'Dubbeltryck: byt färgtemperatur' : null
+    t('device.hintShortPress'),
+    canDim ? t('device.hintLongPress') : null,
+    canColorTemp ? t('device.hintDoubleTap') : null
   ]
     .filter(Boolean)
     .join(' · ')}
@@ -271,7 +274,7 @@
     </span>
   {:else if !device.reachable}
     <span class="absolute top-2.5 right-3 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-medium text-rose-300">
-      Offline
+      {t('common.offline')}
     </span>
   {/if}
 

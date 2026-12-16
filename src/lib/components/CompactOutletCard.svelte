@@ -1,6 +1,7 @@
 <script lang="ts">
   import LightIcon from '$lib/components/LightIcon.svelte';
   import { hubStore } from '$lib/client/hub-store.svelte';
+  import { t } from '$lib/client/i18n.svelte';
   import { colorTempToCss } from '$lib/client/light-color';
   import type { Device } from '$lib/shared/types';
 
@@ -33,14 +34,16 @@
   type="button"
   disabled={busy || !device.reachable}
   onclick={togglePower}
-  aria-label={isOn ? `Slå av ${device.name}` : `Slå på ${device.name}`}
+  aria-label={isOn
+    ? t('device.ariaTurnPowerOff', { name: device.name })
+    : t('device.ariaTurnPowerOn', { name: device.name })}
   class="relative flex min-h-32 w-full touch-none flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border px-3 py-4 text-center transition-all duration-150 select-none disabled:opacity-40 shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_4px_0_0_rgba(2,6,23,0.95),0_6px_14px_rgba(0,0,0,0.35)] active:translate-y-[2px] active:shadow-[inset_0_2px_5px_rgba(0,0,0,0.4),0_1px_0_0_rgba(2,6,23,0.95)] {isOn
     ? 'border-slate-400/55 bg-gradient-to-b from-slate-700/65 via-slate-800/90 to-slate-900 hover:border-slate-300/70'
     : 'border-slate-800/80 bg-gradient-to-b from-slate-900/70 to-slate-950 hover:border-slate-700'}"
 >
   {#if !device.reachable}
     <span class="absolute top-2.5 right-3 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-medium text-rose-300">
-      Offline
+      {t('common.offline')}
     </span>
   {/if}
 

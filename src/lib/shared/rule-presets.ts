@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, translate, type Locale } from './i18n';
 import type {
   ComparisonOperator,
   PrimitiveValue,
@@ -28,36 +29,86 @@ export interface ConditionPreset {
   unit?: string;
 }
 
-export function getTriggerPresetsForDevice(device?: Device): TriggerPreset[] {
+export function getTriggerPresetsForDevice(
+  device?: Device,
+  locale: Locale = DEFAULT_LOCALE
+): TriggerPreset[] {
   if (!device) return [];
   const presets: TriggerPreset[] = [];
 
   if (device.capabilities.includes('media_playback')) {
     presets.push(
-      { id: 'media_playing', label: 'börjar spela', attribute: 'playbackState', to: 'playing' },
-      { id: 'media_paused', label: 'pausas', attribute: 'playbackState', to: 'paused' },
-      { id: 'media_stopped', label: 'stoppas', attribute: 'playbackState', to: 'stopped' },
-      { id: 'media_idle', label: 'går till viloläge', attribute: 'playbackState', to: 'idle' }
+      {
+        id: 'media_playing',
+        label: translate(locale, 'rulePresets.trigger.mediaPlaying'),
+        attribute: 'playbackState',
+        to: 'playing'
+      },
+      {
+        id: 'media_paused',
+        label: translate(locale, 'rulePresets.trigger.mediaPaused'),
+        attribute: 'playbackState',
+        to: 'paused'
+      },
+      {
+        id: 'media_stopped',
+        label: translate(locale, 'rulePresets.trigger.mediaStopped'),
+        attribute: 'playbackState',
+        to: 'stopped'
+      },
+      {
+        id: 'media_idle',
+        label: translate(locale, 'rulePresets.trigger.mediaIdle'),
+        attribute: 'playbackState',
+        to: 'idle'
+      }
     );
   }
 
   if (device.capabilities.includes('power')) {
     const isLight = device.kind === 'light';
     presets.push(
-      { id: 'power_on', label: isLight ? 'tänds' : 'slås på', attribute: 'on', to: true },
-      { id: 'power_off', label: isLight ? 'släcks' : 'slås av', attribute: 'on', to: false },
-      { id: 'power_any', label: 'ändrar på/av-status', attribute: 'on' }
+      {
+        id: 'power_on',
+        label: translate(
+          locale,
+          isLight ? 'rulePresets.trigger.lightOn' : 'rulePresets.trigger.powerOn'
+        ),
+        attribute: 'on',
+        to: true
+      },
+      {
+        id: 'power_off',
+        label: translate(
+          locale,
+          isLight ? 'rulePresets.trigger.lightOff' : 'rulePresets.trigger.powerOff'
+        ),
+        attribute: 'on',
+        to: false
+      },
+      {
+        id: 'power_any',
+        label: translate(locale, 'rulePresets.trigger.powerAny'),
+        attribute: 'on'
+      }
     );
   }
 
   if (device.capabilities.includes('brightness')) {
-    presets.push({ id: 'brightness_changed', label: 'ändrar ljusstyrka', attribute: 'brightness' });
+    presets.push({
+      id: 'brightness_changed',
+      label: translate(locale, 'rulePresets.trigger.brightnessChanged'),
+      attribute: 'brightness'
+    });
   }
 
   return presets;
 }
 
-export function getConditionPresetsForDevice(device?: Device): ConditionPreset[] {
+export function getConditionPresetsForDevice(
+  device?: Device,
+  locale: Locale = DEFAULT_LOCALE
+): ConditionPreset[] {
   if (!device) return [];
   const presets: ConditionPreset[] = [];
 
@@ -66,14 +117,20 @@ export function getConditionPresetsForDevice(device?: Device): ConditionPreset[]
     presets.push(
       {
         id: 'is_on',
-        label: isLight ? 'är tänd' : 'är på',
+        label: translate(
+          locale,
+          isLight ? 'rulePresets.condition.lightIsOn' : 'rulePresets.condition.powerIsOn'
+        ),
         attribute: 'on',
         operator: 'eq',
         value: true
       },
       {
         id: 'is_off',
-        label: isLight ? 'är släckt' : 'är av',
+        label: translate(
+          locale,
+          isLight ? 'rulePresets.condition.lightIsOff' : 'rulePresets.condition.powerIsOff'
+        ),
         attribute: 'on',
         operator: 'eq',
         value: false
@@ -85,7 +142,7 @@ export function getConditionPresetsForDevice(device?: Device): ConditionPreset[]
     presets.push(
       {
         id: 'brightness_gt',
-        label: 'har ljusstyrka över',
+        label: translate(locale, 'rulePresets.condition.brightnessGt'),
         attribute: 'brightness',
         operator: 'gt',
         needsNumberInput: true,
@@ -94,7 +151,7 @@ export function getConditionPresetsForDevice(device?: Device): ConditionPreset[]
       },
       {
         id: 'brightness_lt',
-        label: 'har ljusstyrka under',
+        label: translate(locale, 'rulePresets.condition.brightnessLt'),
         attribute: 'brightness',
         operator: 'lt',
         needsNumberInput: true,
@@ -108,28 +165,28 @@ export function getConditionPresetsForDevice(device?: Device): ConditionPreset[]
     presets.push(
       {
         id: 'media_is_playing',
-        label: 'spelar',
+        label: translate(locale, 'rulePresets.condition.mediaIsPlaying'),
         attribute: 'playbackState',
         operator: 'eq',
         value: 'playing'
       },
       {
         id: 'media_not_playing',
-        label: 'spelar inte',
+        label: translate(locale, 'rulePresets.condition.mediaNotPlaying'),
         attribute: 'playbackState',
         operator: 'neq',
         value: 'playing'
       },
       {
         id: 'media_is_paused',
-        label: 'är pausad',
+        label: translate(locale, 'rulePresets.condition.mediaIsPaused'),
         attribute: 'playbackState',
         operator: 'eq',
         value: 'paused'
       },
       {
         id: 'media_is_stopped',
-        label: 'är stoppad',
+        label: translate(locale, 'rulePresets.condition.mediaIsStopped'),
         attribute: 'playbackState',
         operator: 'eq',
         value: 'stopped'
@@ -140,9 +197,13 @@ export function getConditionPresetsForDevice(device?: Device): ConditionPreset[]
   return presets;
 }
 
-export function matchTriggerPreset(trigger: RuleTrigger, device?: Device): TriggerPreset | undefined {
+export function matchTriggerPreset(
+  trigger: RuleTrigger,
+  device?: Device,
+  locale: Locale = DEFAULT_LOCALE
+): TriggerPreset | undefined {
   if (trigger.type !== 'device_state_changed') return undefined;
-  const presets = getTriggerPresetsForDevice(device);
+  const presets = getTriggerPresetsForDevice(device, locale);
   return presets.find(
     (p) =>
       p.attribute === trigger.attribute &&
@@ -153,9 +214,10 @@ export function matchTriggerPreset(trigger: RuleTrigger, device?: Device): Trigg
 
 export function matchConditionPreset(
   condition: Extract<RuleCondition, { type: 'device_state' }>,
-  device?: Device
+  device?: Device,
+  locale: Locale = DEFAULT_LOCALE
 ): ConditionPreset | undefined {
-  const presets = getConditionPresetsForDevice(device);
+  const presets = getConditionPresetsForDevice(device, locale);
   return presets.find((p) => {
     if (p.attribute !== condition.attribute || p.operator !== condition.operator) return false;
     if (p.needsNumberInput) return typeof condition.value === 'number';
@@ -163,9 +225,13 @@ export function matchConditionPreset(
   });
 }
 
-export function formatTriggerHuman(trigger: RuleTrigger, device?: Device): string {
+export function formatTriggerHuman(
+  trigger: RuleTrigger,
+  device?: Device,
+  locale: Locale = DEFAULT_LOCALE
+): string {
   const name = device?.name ?? trigger.deviceId;
-  const preset = matchTriggerPreset(trigger, device);
+  const preset = matchTriggerPreset(trigger, device, locale);
   if (preset) {
     return `${name} ${preset.label}`;
   }
@@ -173,15 +239,22 @@ export function formatTriggerHuman(trigger: RuleTrigger, device?: Device): strin
   if (trigger.to !== undefined) {
     return `${name} (${trigger.attribute} → ${String(trigger.to)})`;
   }
-  return `${name} (${trigger.attribute} ändras)`;
+  return translate(locale, 'rulePresets.trigger.attrChanges', {
+    name,
+    attribute: trigger.attribute
+  });
 }
 
-export function formatTriggerTechnical(attribute: string, to?: string): string {
+export function formatTriggerTechnical(
+  attribute: string,
+  to?: string,
+  locale: Locale = DEFAULT_LOCALE
+): string {
   const trimmed = to?.trim();
   if (trimmed) {
     return `${attribute} → ${trimmed}`;
   }
-  return `${attribute} (ändras)`;
+  return translate(locale, 'rulePresets.trigger.technicalChanges', { attribute });
 }
 
 export function formatConditionTechnical(
@@ -202,15 +275,19 @@ export function formatConditionTechnical(
 
 export function formatConditionHuman(
   condition: RuleCondition,
-  lookupDevice: (id: string) => Device | undefined
+  lookupDevice: (id: string) => Device | undefined,
+  locale: Locale = DEFAULT_LOCALE
 ): string {
   switch (condition.type) {
     case 'time_window':
-      return `klockan är mellan ${condition.after} och ${condition.before}`;
+      return translate(locale, 'rulePresets.condition.timeWindow', {
+        after: condition.after,
+        before: condition.before
+      });
     case 'device_state': {
       const device = lookupDevice(condition.deviceId);
       const name = device?.name ?? condition.deviceId;
-      const preset = matchConditionPreset(condition, device);
+      const preset = matchConditionPreset(condition, device, locale);
       if (preset) {
         if (preset.needsNumberInput) {
           return `${name} ${preset.label} ${String(condition.value)}${preset.unit ?? ''}`;
@@ -228,11 +305,17 @@ export function formatConditionHuman(
       return `${name}.${condition.attribute} ${opSymbols[condition.operator]} ${String(condition.value)}`;
     }
     case 'all':
-      return `(${condition.conditions.map((c) => formatConditionHuman(c, lookupDevice)).join(' OCH ')})`;
+      return `(${condition.conditions
+        .map((c) => formatConditionHuman(c, lookupDevice, locale))
+        .join(translate(locale, 'rulePresets.condition.andJoin'))})`;
     case 'any':
-      return `(${condition.conditions.map((c) => formatConditionHuman(c, lookupDevice)).join(' ELLER ')})`;
+      return `(${condition.conditions
+        .map((c) => formatConditionHuman(c, lookupDevice, locale))
+        .join(translate(locale, 'rulePresets.condition.orJoin'))})`;
     case 'not':
-      return `inte (${formatConditionHuman(condition.condition, lookupDevice)})`;
+      return translate(locale, 'rulePresets.condition.not', {
+        condition: formatConditionHuman(condition.condition, lookupDevice, locale)
+      });
   }
 }
 
@@ -242,28 +325,39 @@ export function formatActionHuman(
     device: (id: string) => Device | undefined;
     room: (id: string) => Room | undefined;
     scene: (id: string) => Scene | undefined;
-  }
+  },
+  locale: Locale = DEFAULT_LOCALE
 ): string {
   switch (action.type) {
     case 'scene_trigger': {
       const scene = lookups.scene(action.sceneId);
-      return `Aktivera scenen "${scene?.name ?? action.sceneId}"`;
+      return translate(locale, 'rulePresets.action.sceneTrigger', {
+        name: scene?.name ?? action.sceneId
+      });
     }
 
     case 'room_command': {
       const room = lookups.room(action.roomId)?.name ?? action.roomId;
       if (action.command.type === 'set_power') {
-        return action.command.on ? `Tänd alla i ${room}` : `Släck alla i ${room}`;
+        return translate(
+          locale,
+          action.command.on
+            ? 'rulePresets.action.roomTurnOn'
+            : 'rulePresets.action.roomTurnOff',
+          { room, suffix: '' }
+        );
       }
       if (action.command.type === 'set_light') {
-        if (action.command.on === false) return `Släck alla i ${room}`;
+        if (action.command.on === false) {
+          return translate(locale, 'rulePresets.action.roomTurnOff', { room });
+        }
         const details: string[] = [];
         if (action.command.brightness !== undefined) details.push(`${action.command.brightness}%`);
         if (action.command.colorTemp !== undefined) details.push(`${action.command.colorTemp}K`);
         const suffix = details.length > 0 ? ` (${details.join(', ')})` : '';
-        return `Tänd alla i ${room}${suffix}`;
+        return translate(locale, 'rulePresets.action.roomTurnOn', { room, suffix });
       }
-      return `Styr rummet ${room}`;
+      return translate(locale, 'rulePresets.action.roomControl', { room });
     }
 
     case 'device_command': {
@@ -273,31 +367,49 @@ export function formatActionHuman(
 
       if (action.command.type === 'set_light') {
         if (action.command.on === false) {
-          return `Släck ${name}`;
+          return translate(locale, 'rulePresets.action.lightTurnOff', { name });
         }
         const details: string[] = [];
         if (action.command.brightness !== undefined) details.push(`${action.command.brightness}%`);
         if (action.command.colorTemp !== undefined) details.push(`${action.command.colorTemp}K`);
         const suffix = details.length > 0 ? ` (${details.join(', ')})` : '';
-        return action.command.on === undefined ? `Justera ${name}${suffix}` : `Tänd ${name}${suffix}`;
+        return translate(
+          locale,
+          action.command.on === undefined
+            ? 'rulePresets.action.lightAdjust'
+            : 'rulePresets.action.lightTurnOn',
+          { name, suffix }
+        );
       }
 
       if (action.command.type === 'set_power') {
         if (isLight) {
-          return action.command.on ? `Tänd ${name}` : `Släck ${name}`;
+          return translate(
+            locale,
+            action.command.on
+              ? 'rulePresets.action.lightTurnOn'
+              : 'rulePresets.action.lightTurnOff',
+            { name, suffix: '' }
+          );
         }
-        return action.command.on ? `Slå på ${name}` : `Slå av ${name}`;
+        return translate(
+          locale,
+          action.command.on
+            ? 'rulePresets.action.powerTurnOn'
+            : 'rulePresets.action.powerTurnOff',
+          { name }
+        );
       }
 
       switch (action.command.state) {
         case 'playing':
-          return `Spela ${name}`;
+          return translate(locale, 'rulePresets.action.mediaPlay', { name });
         case 'paused':
-          return `Pausa ${name}`;
+          return translate(locale, 'rulePresets.action.mediaPause', { name });
         case 'stopped':
-          return `Stoppa ${name}`;
+          return translate(locale, 'rulePresets.action.mediaStop', { name });
         case 'idle':
-          return `Sätt ${name} i viloläge`;
+          return translate(locale, 'rulePresets.action.mediaIdle', { name });
       }
     }
   }

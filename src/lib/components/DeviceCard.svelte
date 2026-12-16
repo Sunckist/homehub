@@ -3,6 +3,7 @@
   import { colorTempToCss } from '$lib/client/light-color';
   import type { Device, PlaybackState } from '$lib/shared/types';
   import { hubStore } from '$lib/client/hub-store.svelte';
+  import { t } from '$lib/client/i18n.svelte';
 
   interface Props {
     device: Device;
@@ -27,12 +28,12 @@
   const maxColorTemp = $derived(Math.max(rawMinTemp, rawMaxTemp));
   const playbackState = $derived((device.state.playbackState ?? 'idle') as PlaybackState);
 
-  const playbackLabels: Record<PlaybackState, string> = {
-    playing: 'Spelar',
-    paused: 'Pausad',
-    stopped: 'Stoppad',
-    idle: 'Viloläge'
-  };
+  const playbackLabels = $derived<Record<PlaybackState, string>>({
+    playing: t('device.playback.playing'),
+    paused: t('device.playback.paused'),
+    stopped: t('device.playback.stopped'),
+    idle: t('device.playback.idle')
+  });
 
   async function togglePower() {
     busy = true;
@@ -88,7 +89,7 @@
         <h3 class="truncate text-base font-medium text-white">{device.name}</h3>
         {#if !device.reachable}
           <span class="rounded-full bg-rose-500/15 px-2 py-0.5 text-[11px] font-medium text-rose-300">
-            Offline
+            {t('common.offline')}
           </span>
         {/if}
       </div>
@@ -96,14 +97,14 @@
         {#if device.kind === 'light'}
           {isOn
             ? device.capabilities.includes('brightness')
-              ? `Tänd · ${currentBrightness}%`
-              : 'Tänd'
-            : 'Släckt'}
+              ? `${t('device.lightOn')} · ${currentBrightness}%`
+              : t('device.lightOn')
+            : t('device.lightOff')}
           {#if isOn && device.capabilities.includes('color_temp')}
             · {currentColorTemp}K
           {/if}
         {:else if device.kind === 'outlet'}
-          {isOn ? 'Ström på' : 'Ström av'}
+          {isOn ? t('device.powerOn') : t('device.powerOff')}
         {:else if device.kind === 'media_player'}
           {playbackLabels[playbackState]}
           {#if device.state.mediaApp}
@@ -123,7 +124,13 @@
         type="button"
         disabled={busy || !device.reachable}
         onclick={togglePower}
-        aria-label={isOn ? `Släck ${device.name}` : `Tänd ${device.name}`}
+        aria-label={device.kind === 'light'
+          ? isOn
+            ? t('device.ariaTurnLightOff', { name: device.name })
+            : t('device.ariaTurnLightOn', { name: device.name })
+          : isOn
+            ? t('device.ariaTurnPowerOff', { name: device.name })
+            : t('device.ariaTurnPowerOn', { name: device.name })}
         class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-all disabled:opacity-40 {device.kind === 'light'
           ? isOn
             ? 'border-slate-400/50 bg-slate-700/70 hover:bg-slate-700'
@@ -163,7 +170,7 @@
       {#if device.capabilities.includes('brightness')}
         <label class="block">
           <div class="mb-1 flex items-center justify-between text-xs text-slate-400">
-            <span>Ljusstyrka</span>
+            <span>{t('device.brightness')}</span>
             <span class="tabular-nums text-slate-300">{currentBrightness}%</span>
           </div>
           <input
@@ -186,7 +193,7 @@
       {#if device.capabilities.includes('color_temp')}
         <label class="block">
           <div class="mb-1 flex items-center justify-between text-xs text-slate-400">
-            <span>Färgtemperatur</span>
+            <span>{t('device.colorTemp')}</span>
             <span class="tabular-nums text-slate-300">{currentColorTemp}K</span>
           </div>
           <input
@@ -214,7 +221,7 @@
           ? 'border-sky-400/50 bg-sky-500/20 text-sky-200'
           : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800'}"
       >
-        Spela
+        {t('device.action.play')}
       </button>
       <button
         type="button"
@@ -224,7 +231,7 @@
           ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
           : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800'}"
       >
-        Pausa
+        {t('device.action.pause')}
       </button>
       <button
         type="button"
@@ -234,7 +241,7 @@
           ? 'border-slate-500 bg-slate-700 text-white'
           : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800'}"
       >
-        Stoppa
+        {t('device.action.stop')}
       </button>
     </div>
   {/if}

@@ -12,7 +12,7 @@ const lamp: Device = {
   id: 'mock:window-lamp',
   integrationId: 'mock',
   externalId: 'window-lamp',
-  name: 'Fönsterlampa',
+  name: 'Window Lamp',
   kind: 'light',
   reachable: true,
   capabilities: ['power', 'brightness'],
@@ -24,7 +24,7 @@ const outlet: Device = {
   id: 'mock:coffee',
   integrationId: 'mock',
   externalId: 'coffee',
-  name: 'Kaffebryggare',
+  name: 'Coffee Maker',
   kind: 'outlet',
   reachable: true,
   capabilities: ['power'],
@@ -64,14 +64,14 @@ describe('rule-presets human formatting and matching', () => {
         { type: 'device_state_changed', deviceId: lamp.id, attribute: 'on', to: true },
         lamp
       )
-    ).toBe('Fönsterlampa tänds');
+    ).toBe('Window Lamp tänds');
 
     expect(
       formatTriggerHuman(
         { type: 'device_state_changed', deviceId: outlet.id, attribute: 'on', to: false },
         outlet
       )
-    ).toBe('Kaffebryggare slås av');
+    ).toBe('Coffee Maker slås av');
   });
 
   it('formats and matches device_state conditions with friendly aliases and custom fallback', () => {
@@ -83,7 +83,7 @@ describe('rule-presets human formatting and matching', () => {
       value: true
     };
     expect(matchConditionPreset(cond, lamp)?.id).toBe('is_on');
-    expect(formatConditionHuman(cond, (id) => devices.get(id))).toBe('Fönsterlampa är tänd');
+    expect(formatConditionHuman(cond, (id) => devices.get(id))).toBe('Window Lamp är tänd');
 
     const brightCond = {
       type: 'device_state' as const,
@@ -94,7 +94,7 @@ describe('rule-presets human formatting and matching', () => {
     };
     expect(matchConditionPreset(brightCond, lamp)?.id).toBe('brightness_gt');
     expect(formatConditionHuman(brightCond, (id) => devices.get(id))).toBe(
-      'Fönsterlampa har ljusstyrka över 50%'
+      'Window Lamp har ljusstyrka över 50%'
     );
 
     const customCond = {
@@ -106,7 +106,7 @@ describe('rule-presets human formatting and matching', () => {
     };
     expect(matchConditionPreset(customCond, lamp)).toBeUndefined();
     expect(formatConditionHuman(customCond, (id) => devices.get(id))).toBe(
-      'Fönsterlampa.colorTemp < 2700'
+      'Window Lamp.colorTemp < 2700'
     );
 
     expect(
@@ -122,11 +122,11 @@ describe('rule-presets human formatting and matching', () => {
       device: (id: string) => devices.get(id),
       room: (id: string) =>
         id === 'mock:living-room'
-          ? { id, integrationId: 'mock', externalId: 'living-room', name: 'Vardagsrum' }
+          ? { id, integrationId: 'mock', externalId: 'living-room', name: 'Living Room' }
           : undefined,
       scene: (id: string) =>
         id === 'mock:movie-mode'
-          ? { id, integrationId: 'mock', externalId: 'movie-mode', name: 'Bioläge' }
+          ? { id, integrationId: 'mock', externalId: 'movie-mode', name: 'Movie Mode' }
           : undefined
     };
 
@@ -139,7 +139,7 @@ describe('rule-presets human formatting and matching', () => {
         },
         lookups
       )
-    ).toBe('Tänd Fönsterlampa (15%)');
+    ).toBe('Tänd Window Lamp (15%)');
 
     expect(
       formatActionHuman(
@@ -150,24 +150,80 @@ describe('rule-presets human formatting and matching', () => {
         },
         lookups
       )
-    ).toBe('Släck Fönsterlampa');
+    ).toBe('Släck Window Lamp');
 
     expect(
       formatActionHuman(
         { type: 'device_command', deviceId: outlet.id, command: { type: 'set_power', on: false } },
         lookups
       )
-    ).toBe('Slå av Kaffebryggare');
+    ).toBe('Slå av Coffee Maker');
 
     expect(
       formatActionHuman(
         { type: 'room_command', roomId: 'mock:living-room', command: { type: 'set_power', on: false } },
         lookups
       )
-    ).toBe('Släck alla i Vardagsrum');
+    ).toBe('Släck alla i Living Room');
 
     expect(
       formatActionHuman({ type: 'scene_trigger', sceneId: 'mock:movie-mode' }, lookups)
-    ).toBe('Aktivera scenen "Bioläge"');
+    ).toBe('Aktivera scenen "Movie Mode"');
+  });
+
+  it('formats triggers, conditions, and actions in English when locale is en', () => {
+    const lookups = {
+      device: (id: string) => devices.get(id),
+      room: (id: string) =>
+        id === 'mock:living-room'
+          ? { id, integrationId: 'mock', externalId: 'living-room', name: 'Living Room' }
+          : undefined,
+      scene: (id: string) =>
+        id === 'mock:movie-mode'
+          ? { id, integrationId: 'mock', externalId: 'movie-mode', name: 'Movie Mode' }
+          : undefined
+    };
+
+    expect(
+      formatTriggerHuman(
+        { type: 'device_state_changed', deviceId: tv.id, attribute: 'playbackState', to: 'playing' },
+        tv,
+        'en'
+      )
+    ).toBe('Google TV starts playing');
+
+    expect(
+      formatConditionHuman(
+        {
+          type: 'device_state',
+          deviceId: lamp.id,
+          attribute: 'brightness',
+          operator: 'gt',
+          value: 50
+        },
+        (id) => devices.get(id),
+        'en'
+      )
+    ).toBe('Window Lamp has brightness above 50%');
+
+    expect(
+      formatActionHuman(
+        {
+          type: 'device_command',
+          deviceId: lamp.id,
+          command: { type: 'set_light', on: true, brightness: 15 }
+        },
+        lookups,
+        'en'
+      )
+    ).toBe('Turn on Window Lamp (15%)');
+
+    expect(
+      formatActionHuman(
+        { type: 'scene_trigger', sceneId: 'mock:movie-mode' },
+        lookups,
+        'en'
+      )
+    ).toBe('Activate scene "Movie Mode"');
   });
 });

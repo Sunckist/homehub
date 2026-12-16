@@ -1,3 +1,10 @@
+import {
+  DEFAULT_LOCALE,
+  translate,
+  type HubSettings,
+  type HubSettingsPatch,
+  type Locale
+} from '$lib/shared/i18n';
 import type {
   Device,
   DeviceCommand,
@@ -13,6 +20,7 @@ export interface InitialHubData {
   scenes: Scene[];
   integrations: IntegrationHealth[];
   recentEvents: HubEvent[];
+  settings?: HubSettings;
 }
 
 export interface ToastMessage {
@@ -26,6 +34,7 @@ class HubClientStore {
   scenes = $state<Scene[]>([]);
   integrations = $state<IntegrationHealth[]>([]);
   recentEvents = $state<HubEvent[]>([]);
+  settings = $state<HubSettings>({ locale: DEFAULT_LOCALE });
   connectionState = $state<'connecting' | 'connected' | 'reconnecting'>('connecting');
   toast = $state<ToastMessage | null>(null);
 
@@ -33,12 +42,19 @@ class HubClientStore {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private hydrated = false;
 
+  get locale(): Locale {
+    return this.settings.locale;
+  }
+
   hydrate(data: InitialHubData): void {
     this.devices = data.devices;
     this.rooms = data.rooms;
     this.scenes = data.scenes;
     this.integrations = data.integrations;
     this.recentEvents = data.recentEvents;
+    if (data.settings) {
+      this.settings = data.settings;
+    }
     this.hydrated = true;
   }
 
@@ -109,9 +125,35 @@ class HubClientStore {
         const data = await systemRes.json();
         this.integrations = data.integrations;
         this.recentEvents = data.recentEvents;
+        if (data.settings) {
+          this.settings = data.settings;
+        }
       }
     } catch {
       // Ignore transient network errors
+    }
+  }
+
+  async updateSettings(patch: HubSettingsPatch): Promise<boolean> {
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        this.showToast(data.error ?? translate(this.locale, 'toast.settingsSaveFailed'), 'error');
+        return false;
+      }
+      if (data.settings) {
+        this.settings = data.settings;
+      }
+      this.showToast(translate(this.locale, 'toast.settingsSaved'), 'info');
+      return true;
+    } catch {
+      this.showToast(translate(this.locale, 'toast.settingsNetworkError'), 'error');
+      return false;
     }
   }
 
@@ -124,7 +166,7 @@ class HubClientStore {
       });
       const data = await res.json();
       if (!res.ok) {
-        this.showToast(data.error ?? 'Kunde inte skicka kommando', 'error');
+        this.showToast(data.error ?? translate(this.locale, 'toast.commandFailed'), 'error');
         return false;
       }
       if (data.device) {
@@ -132,7 +174,7 @@ class HubClientStore {
       }
       return true;
     } catch {
-      this.showToast('Nätverksfel vid kommunikation med HomeHub', 'error');
+      this.showToast(translate(this.locale, 'toast.networkErrorHub'), 'error');
       return false;
     }
   }
@@ -144,13 +186,13 @@ class HubClientStore {
       });
       const data = await res.json();
       if (!res.ok) {
-        this.showToast(data.error ?? 'Kunde inte aktivera scen', 'error');
+        this.showToast(data.error ?? translate(this.locale, 'toast.sceneTriggerFailed'), 'error');
         return false;
       }
-      this.showToast(`Aktiverade scenen "${scene.name}"`, 'info');
+      this.showToast(translate(this.locale, 'toast.sceneActivated', { name: scene.name }), 'info');
       return true;
     } catch {
-      this.showToast('Nätverksfel vid aktivering av scen', 'error');
+      this.showToast(translate(this.locale, 'toast.sceneNetworkError'), 'error');
       return false;
     }
   }
@@ -170,12 +212,12 @@ class HubClientStore {
         const idx = this.scenes.findIndex((s) => s.id === event.scene.id);
         if (idx === -1) {
           this.scenes = [...this.scenes, event.scene].sort((a, b) =>
-            a.name.localeCompare(b.name, 'sv')
+            a.name.localeCompare(b.name, this.locale)
           );
         } else {
           const next = [...this.scenes];
           next[idx] = event.scene;
-          this.scenes = next.sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+          this.scenes = next.sort((a, b) => a.name.localeCompare(b.name, this.locale));
         }
         break;
       }
@@ -194,7 +236,16 @@ class HubClientStore {
         break;
       }
       case 'rule.action_failed':
-        this.showToast(`Regelfel (${event.ruleName}): ${event.error}`, 'error');
+        this.showToast(
+          translate(this.locale, 'toast.ruleError', {
+            ruleName: event.ruleName,
+            error: event.error
+          }),
+          'error'
+        );
+        break;
+      case 'settings.updated':
+        this.settings = event.settings;
         break;
       default:
         break;
@@ -204,7 +255,9 @@ class HubClientStore {
   private upsertDevice(device: Device): void {
     const idx = this.devices.findIndex((d) => d.id === device.id);
     if (idx === -1) {
-      this.devices = [...this.devices, device].sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+      this.devices = [...this.devices, device].sort((a, b) =>
+        a.name.localeCompare(b.name, this.locale)
+      );
     } else {
       const next = [...this.devices];
       next[idx] = device;

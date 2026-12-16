@@ -4,6 +4,7 @@
   import DeviceCard from '$lib/components/DeviceCard.svelte';
   import RoomIcon from '$lib/components/RoomIcon.svelte';
   import { hubStore } from '$lib/client/hub-store.svelte';
+  import { t } from '$lib/client/i18n.svelte';
   import type { Device } from '$lib/shared/types';
 
   let selectedRoomId = $state<string>('all');
@@ -25,7 +26,7 @@
 
     for (const device of hubStore.devices) {
       const key = device.roomId ?? '__unassigned__';
-      const name = device.roomName ?? 'Övriga enheter';
+      const name = device.roomName ?? t('dashboard.otherDevices');
       let group = byRoom.get(key);
       if (!group) {
         group = { id: key, name, devices: [] };
@@ -54,7 +55,7 @@
 </script>
 
 <svelte:head>
-  <title>Dashboard · HomeHub</title>
+  <title>{t('dashboard.pageTitle')}</title>
 </svelte:head>
 
 <div class="space-y-6">
@@ -63,13 +64,13 @@
     <section class="flex flex-wrap items-center gap-3">
       {#if hubStore.rooms.length > 1}
         <label class="flex-1 sm:flex-none">
-          <span class="sr-only">Filtrera rum</span>
+          <span class="sr-only">{t('dashboard.filterRooms')}</span>
           <select
             bind:value={selectedRoomId}
-            aria-label="Filtrera rum"
+            aria-label={t('dashboard.filterRooms')}
             class="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-3.5 text-base text-white transition-colors focus:border-amber-400 focus:outline-none sm:w-auto sm:py-2 sm:text-sm"
           >
-            <option value="all">Alla rum</option>
+            <option value="all">{t('dashboard.allRooms')}</option>
             {#each hubStore.rooms as room (room.id)}
               <option value={room.id}>{room.name}</option>
             {/each}
@@ -79,14 +80,14 @@
 
       {#if hubStore.scenes.length > 0}
         <label class="flex-1 sm:flex-none">
-          <span class="sr-only">Aktivera scen</span>
+          <span class="sr-only">{t('dashboard.activateScene')}</span>
           <select
             value={selectedSceneId}
             onchange={handleSceneSelect}
-            aria-label="Aktivera scen"
+            aria-label={t('dashboard.activateScene')}
             class="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-3.5 text-base text-white transition-colors focus:border-amber-400 focus:outline-none sm:w-auto sm:py-2 sm:text-sm"
           >
-            <option value="">Aktivera scen...</option>
+            <option value="">{t('dashboard.activateScenePlaceholder')}</option>
             {#each hubStore.scenes as scene (scene.id)}
               <option value={scene.id}>{scene.name}</option>
             {/each}
@@ -99,9 +100,9 @@
   <!-- Devices grouped by room -->
   {#if roomGroups.length === 0}
     <div class="rounded-2xl border border-dashed border-slate-800 p-10 text-center">
-      <p class="text-slate-300">Inga enheter hittades ännu.</p>
+      <p class="text-slate-300">{t('dashboard.emptyTitle')}</p>
       <p class="mt-1 text-sm text-slate-500">
-        Kontrollera <a href="/system" class="text-amber-400 underline">System & Logg</a> för att se integrationsstatus.
+        {t('dashboard.emptyHintPrefix')}<a href="/system" class="text-amber-400 underline">{t('nav.system')}</a>{t('dashboard.emptyHintSuffix')}
       </p>
     </div>
   {:else}
