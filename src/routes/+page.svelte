@@ -1,15 +1,26 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import CompactLightCard from '$lib/components/CompactLightCard.svelte';
   import DeviceCard from '$lib/components/DeviceCard.svelte';
   import { hubStore } from '$lib/client/hub-store.svelte';
   import type { Device } from '$lib/shared/types';
 
   let selectedRoomId = $state<string>('all');
+  let lightCardMode = $state<'detailed' | 'compact'>('detailed');
 
-  const lights = $derived(hubStore.devices.filter((d) => d.kind === 'light'));
-  const activeLights = $derived(lights.filter((d) => Boolean(d.state.on)));
-  const connectedIntegrations = $derived(
-    hubStore.integrations.filter((i) => i.status === 'connected').length
-  );
+  onMount(() => {
+    const saved = localStorage.getItem('homehub:lightCardMode');
+    if (saved === 'compact' || saved === 'detailed') {
+      lightCardMode = saved;
+    }
+  });
+
+  function setLightCardMode(mode: 'detailed' | 'compact') {
+    lightCardMode = mode;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('homehub:lightCardMode', mode);
+    }
+  }
 
   interface RoomGroup {
     id: string;
@@ -39,13 +50,6 @@
     if (selectedRoomId === 'all') return groups;
     return groups.filter((g) => g.id === selectedRoomId);
   });
-
-  async function setRoomLights(devices: Device[], on: boolean) {
-    const powerDevices = devices.filter((d) => d.kind === 'light' && d.reachable);
-    await Promise.all(
-      powerDevices.map((device) => hubStore.sendCommand(device.id, { type: 'set_power', on }))
-    );
-  }
 </script>
 
 <svelte:head>
@@ -53,32 +57,6 @@
 </svelte:head>
 
 <div class="space-y-8">
-  <!-- Summary row -->
-  <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-      <p class="text-xs text-slate-400">Tända lampor</p>
-      <p class="mt-1 text-2xl font-semibold text-white tabular-nums">
-        {activeLights.length}
-        <span class="text-sm font-normal text-slate-500">/ {lights.length}</span>
-      </p>
-    </div>
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-      <p class="text-xs text-slate-400">Enheter totalt</p>
-      <p class="mt-1 text-2xl font-semibold text-white tabular-nums">{hubStore.devices.length}</p>
-    </div>
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-      <p class="text-xs text-slate-400">Scener</p>
-      <p class="mt-1 text-2xl font-semibold text-white tabular-nums">{hubStore.scenes.length}</p>
-    </div>
-    <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-      <p class="text-xs text-slate-400">Integrationer</p>
-      <p class="mt-1 text-2xl font-semibold text-white tabular-nums">
-        {connectedIntegrations}
-        <span class="text-sm font-normal text-slate-500">/ {hubStore.integrations.length}</span>
-      </p>
-    </div>
-  </section>
-
   <!-- Scenes -->
   {#if hubStore.scenes.length > 0}
     <section class="space-y-3">
@@ -98,31 +76,58 @@
     </section>
   {/if}
 
-  <!-- Room filter tabs -->
-  {#if hubStore.rooms.length > 1}
-    <section class="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onclick={() => (selectedRoomId = 'all')}
-        class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {selectedRoomId === 'all'
-          ? 'bg-white text-slate-950'
-          : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'}"
-      >
-        Alla rum
-      </button>
-      {#each hubStore.rooms as room (room.id)}
+  <!-- Room filter tabs & card mode switcher -->
+  <section class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      {#if hubStore.rooms.length > 1}
         <button
           type="button"
-          onclick={() => (selectedRoomId = room.id)}
-          class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {selectedRoomId === room.id
+          onclick={() => (selectedRoomId = 'all')}
+          class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {selectedRoomId === 'all'
             ? 'bg-white text-slate-950'
             : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'}"
         >
-          {room.name}
+          Alla rum
         </button>
-      {/each}
-    </section>
-  {/if}
+        {#each hubStore.rooms as room (room.id)}
+          <button
+            type="button"
+            onclick={() => (selectedRoomId = room.id)}
+            class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {selectedRoomId === room.id
+              ? 'bg-white text-slate-950'
+              : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'}"
+          >
+            {room.name}
+          </button>
+        {/each}
+      {/if}
+    </div>
+
+    <div
+      class="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-1"
+      role="group"
+      aria-label="Kortstil för lampor"
+    >
+      <button
+        type="button"
+        onclick={() => setLightCardMode('detailed')}
+        class="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors {lightCardMode === 'detailed'
+          ? 'bg-slate-800 text-white'
+          : 'text-slate-400 hover:text-slate-200'}"
+      >
+        Detaljerade
+      </button>
+      <button
+        type="button"
+        onclick={() => setLightCardMode('compact')}
+        class="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors {lightCardMode === 'compact'
+          ? 'bg-slate-800 text-white'
+          : 'text-slate-400 hover:text-slate-200'}"
+      >
+        Kompakta
+      </button>
+    </div>
+  </section>
 
   <!-- Devices grouped by room -->
   {#if roomGroups.length === 0}
@@ -135,35 +140,34 @@
   {:else}
     <div class="space-y-8">
       {#each roomGroups as group (group.id)}
-        {@const hasLights = group.devices.some((d) => d.kind === 'light')}
+        {@const allRoomLights = group.devices.filter((d) => d.kind === 'light')}
+        {@const otherDevices = group.devices.filter((d) => d.kind !== 'light')}
         <section class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-lg font-semibold text-white">{group.name}</h2>
-            {#if hasLights}
-              <div class="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onclick={() => setRoomLights(group.devices, true)}
-                  class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:border-slate-700 hover:text-white"
-                >
-                  Tänd rum
-                </button>
-                <button
-                  type="button"
-                  onclick={() => setRoomLights(group.devices, false)}
-                  class="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:border-slate-700 hover:text-white"
-                >
-                  Släck rum
-                </button>
-              </div>
-            {/if}
-          </div>
+          <h2 class="text-lg font-semibold text-white">{group.name}</h2>
 
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {#each group.devices as device (device.id)}
-              <DeviceCard {device} />
-            {/each}
-          </div>
+          {#if allRoomLights.length > 0}
+            <div
+              class="grid gap-3 {lightCardMode === 'compact'
+                ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5'
+                : 'grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'}"
+            >
+              {#each allRoomLights as device (device.id)}
+                {#if lightCardMode === 'compact'}
+                  <CompactLightCard {device} />
+                {:else}
+                  <DeviceCard {device} />
+                {/if}
+              {/each}
+            </div>
+          {/if}
+
+          {#if otherDevices.length > 0}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {#each otherDevices as device (device.id)}
+                <DeviceCard {device} />
+              {/each}
+            </div>
+          {/if}
         </section>
       {/each}
     </div>
