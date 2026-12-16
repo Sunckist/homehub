@@ -78,7 +78,8 @@ export const DeviceCommandSchema = z.discriminatedUnion('type', [
     brightness: z.number().min(0).max(100).optional(),
     colorTemp: z.number().min(1000).max(12000).optional(),
     colorHue: z.number().min(0).max(360).optional(),
-    colorSaturation: z.number().min(0).max(1).optional()
+    colorSaturation: z.number().min(0).max(1).optional(),
+    transitionMs: z.number().int().min(0).max(60000).optional()
   }),
   z.object({
     type: z.literal('set_playback'),

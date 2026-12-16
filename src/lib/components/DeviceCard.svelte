@@ -23,8 +23,10 @@
   const lightColor = $derived(
     colorTempToCss(device.capabilities.includes('color_temp') ? currentColorTemp : undefined)
   );
-  const minColorTemp = $derived(device.state.colorTempMin ?? 2200);
-  const maxColorTemp = $derived(device.state.colorTempMax ?? 4000);
+  const rawMinTemp = $derived(device.state.colorTempMin ?? 2200);
+  const rawMaxTemp = $derived(device.state.colorTempMax ?? 4000);
+  const minColorTemp = $derived(Math.min(rawMinTemp, rawMaxTemp));
+  const maxColorTemp = $derived(Math.max(rawMinTemp, rawMaxTemp));
   const playbackState = $derived((device.state.playbackState ?? 'idle') as PlaybackState);
 
   const playbackLabels: Record<PlaybackState, string> = {
@@ -45,9 +47,13 @@
     brightnessDraft = value;
     if (brightnessTimer) clearTimeout(brightnessTimer);
     brightnessTimer = setTimeout(async () => {
-      await hubStore.sendCommand(device.id, { type: 'set_light', brightness: value });
+      await hubStore.sendCommand(device.id, {
+        type: 'set_light',
+        brightness: value,
+        transitionMs: 250
+      });
       brightnessDraft = null;
-    }, 120);
+    }, 150);
   }
 
   function handleColorTempInput(event: Event) {
@@ -55,9 +61,13 @@
     colorTempDraft = value;
     if (colorTempTimer) clearTimeout(colorTempTimer);
     colorTempTimer = setTimeout(async () => {
-      await hubStore.sendCommand(device.id, { type: 'set_light', colorTemp: value });
+      await hubStore.sendCommand(device.id, {
+        type: 'set_light',
+        colorTemp: value,
+        transitionMs: 250
+      });
       colorTempDraft = null;
-    }, 120);
+    }, 150);
   }
 
   async function setPlayback(nextState: PlaybackState) {

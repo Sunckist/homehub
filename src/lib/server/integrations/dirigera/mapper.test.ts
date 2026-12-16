@@ -105,4 +105,28 @@ describe('Dirigera mapper', () => {
       colorTemp: 2500
     });
   });
+
+  it('normalizes inverted Dirigera colorTemperatureMin/Max (Zigbee mireds order)', () => {
+    const light = {
+      id: 'light-inverted',
+      type: 'light',
+      deviceType: 'light',
+      isReachable: true,
+      lastSeen: '2026-12-16T20:00:00Z',
+      capabilities: { canSend: [], canReceive: ['isOn', 'lightLevel', 'colorTemperature'] },
+      attributes: {
+        customName: 'Färglampa',
+        model: 'TRADFRI',
+        isOn: true,
+        lightLevel: 100,
+        colorTemperature: 4000,
+        colorTemperatureMin: 6535,
+        colorTemperatureMax: 2202
+      }
+    } as unknown as DirigeraLight;
+
+    const mapped = mapDirigeraLight(light);
+    expect(mapped.state.colorTempMin).toBe(2202);
+    expect(mapped.state.colorTempMax).toBe(6535);
+  });
 });
