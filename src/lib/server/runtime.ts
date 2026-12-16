@@ -114,10 +114,14 @@ const globalForHub = globalThis as typeof globalThis & {
   __homehubShutdownHooked?: boolean;
 };
 
-export async function ensureHubRuntimeStarted(): Promise<HomeHubRuntime> {
+export async function ensureHubRuntimeStarted(
+  env?: Record<string, string | undefined>
+): Promise<HomeHubRuntime> {
   if (!globalForHub.__homehubRuntimePromise) {
     globalForHub.__homehubRuntimePromise = (async () => {
-      const runtime = await HomeHubRuntime.create();
+      const runtime = await HomeHubRuntime.create({
+        config: env ? loadConfig(env) : loadConfig()
+      });
       await runtime.start();
 
       if (!globalForHub.__homehubShutdownHooked) {
