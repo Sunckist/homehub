@@ -1,1 +1,6 @@
 @import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+  accent-color: #fbbf24;
+}
