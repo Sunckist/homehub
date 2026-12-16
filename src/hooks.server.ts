@@ -8,5 +8,8 @@ export const init: ServerInit = async () => {
 
 export const handle: Handle = async ({ event, resolve }) => {
   event.locals.hub = await ensureHubRuntimeStarted(env);
-  return await resolve(event);
+  const locale = event.locals.hub.settings.get().locale;
+  return await resolve(event, {
+    transformPageChunk: ({ html }) => html.replace('<html lang="sv"', `<html lang="${locale}"`)
+  });
 };

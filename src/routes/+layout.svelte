@@ -3,6 +3,8 @@
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { hubStore } from '$lib/client/hub-store.svelte';
+  import { t } from '$lib/client/i18n.svelte';
+  import type { MessageKey } from '$lib/shared/i18n';
 
   let { data, children } = $props();
 
@@ -10,15 +12,21 @@
     hubStore.hydrate(data.initialHub);
   });
 
+  $effect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = hubStore.locale;
+    }
+  });
+
   onMount(() => {
     return hubStore.connect();
   });
 
-  const navItems = [
-    { href: '/', label: 'Dashboard' },
-    { href: '/scenes', label: 'Scener' },
-    { href: '/rules', label: 'Automationer' },
-    { href: '/system', label: 'System & Logg' }
+  const navItems: { href: string; labelKey: MessageKey }[] = [
+    { href: '/', labelKey: 'nav.dashboard' },
+    { href: '/scenes', labelKey: 'nav.scenes' },
+    { href: '/rules', labelKey: 'nav.automations' },
+    { href: '/system', labelKey: 'nav.system' }
   ];
 
   function isActive(href: string): boolean {
@@ -49,10 +57,10 @@
             ></span>
             <span>
               {hubStore.connectionState === 'connected'
-                ? 'Live'
+                ? t('connection.live')
                 : hubStore.connectionState === 'connecting'
-                  ? 'Ansluter...'
-                  : 'Återansluter...'}
+                  ? t('connection.connecting')
+                  : t('connection.reconnecting')}
             </span>
           </div>
         </div>
@@ -66,7 +74,7 @@
               ? 'bg-slate-800 text-white shadow-sm'
               : 'text-slate-400 hover:text-slate-200'}"
           >
-            {item.label}
+            {t(item.labelKey)}
           </a>
         {/each}
       </nav>

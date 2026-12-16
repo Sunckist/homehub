@@ -7,7 +7,8 @@ export const load: LayoutServerLoad = ({ locals }) => {
       rooms: locals.hub.state.getRooms(),
       scenes: locals.hub.state.getScenes(),
       integrations: locals.hub.integrations.getHealth(),
-      recentEvents: locals.hub.bus.getRecentEvents(100)
+      recentEvents: locals.hub.bus.getRecentEvents(100),
+      settings: locals.hub.settings.get()
     }
   };
 };

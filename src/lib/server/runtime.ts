@@ -10,11 +10,13 @@ import { RuleEngine } from './rules/rule-engine';
 import { JsonFileRuleStore, type RuleStore } from './rules/rule-store';
 import { HubScenesService } from './scenes/hub-scenes';
 import { JsonFileSceneStore, type SceneStore } from './scenes/scene-store';
+import { JsonFileSettingsStore, type SettingsStore } from './settings/settings-store';
 
 export interface CreateRuntimeOptions {
   config?: HubConfig;
   ruleStore?: RuleStore;
   sceneStore?: SceneStore;
+  settingsStore?: SettingsStore;
   integrations?: Integration[];
   clock?: Clock;
 }
@@ -26,6 +28,7 @@ export class HomeHubRuntime {
   readonly rules: RuleStore;
   readonly ruleEngine: RuleEngine;
   readonly scenes: HubScenesService;
+  readonly settings: SettingsStore;
   private started = false;
 
   private constructor(deps: {
@@ -35,6 +38,7 @@ export class HomeHubRuntime {
     rules: RuleStore;
     ruleEngine: RuleEngine;
     scenes: HubScenesService;
+    settings: SettingsStore;
   }) {
     this.bus = deps.bus;
     this.state = deps.state;
@@ -42,6 +46,7 @@ export class HomeHubRuntime {
     this.rules = deps.rules;
     this.ruleEngine = deps.ruleEngine;
     this.scenes = deps.scenes;
+    this.settings = deps.settings;
   }
 
   static async create(options: CreateRuntimeOptions = {}): Promise<HomeHubRuntime> {
@@ -74,6 +79,10 @@ export class HomeHubRuntime {
     const scenes = new HubScenesService(sceneStore, integrationManager);
     integrationManager.register(scenes);
 
+    const settings =
+      options.settingsStore ??
+      (await JsonFileSettingsStore.load(join(config.dataDir, 'settings.json')));
+
     const rules =
       options.ruleStore ?? (await JsonFileRuleStore.load(join(config.dataDir, 'rules.json')));
     const ruleEngine = new RuleEngine({
@@ -90,7 +99,8 @@ export class HomeHubRuntime {
       integrations: integrationManager,
       rules,
       ruleEngine,
-      scenes
+      scenes,
+      settings
     });
   }
 

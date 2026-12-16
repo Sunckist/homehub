@@ -3,11 +3,13 @@ import { loadConfig } from './config';
 import { MockIntegration } from './integrations/mock/mock-integration';
 import { InMemoryRuleStore } from './rules/rule-store';
 import { InMemorySceneStore } from './scenes/scene-store';
+import { InMemorySettingsStore } from './settings/settings-store';
 import { HomeHubRuntime } from './runtime';
 import { POST as sendCommand } from '../../routes/api/devices/[id]/command/+server';
 import { GET as listDevices } from '../../routes/api/devices/+server';
 import { GET as streamEvents } from '../../routes/api/events/+server';
 import { GET as listRules, POST as createRule } from '../../routes/api/rules/+server';
+import { GET as getSettings, PATCH as patchSettings } from '../../routes/api/settings/+server';
 
 describe('Config & HomeHubRuntime & API routes', () => {
   it('enables mock integration automatically when DIRIGERA_ACCESS_TOKEN is unset', () => {
@@ -23,7 +25,8 @@ describe('Config & HomeHubRuntime & API routes', () => {
     const hub = await HomeHubRuntime.create({
       integrations: [new MockIntegration()],
       ruleStore: new InMemoryRuleStore(),
-      sceneStore: new InMemorySceneStore()
+      sceneStore: new InMemorySceneStore(),
+      settingsStore: new InMemorySettingsStore()
     });
     await hub.start();
 
@@ -69,6 +72,18 @@ describe('Config & HomeHubRuntime & API routes', () => {
 
     const rulesRes = await listRules({ locals } as never);
     expect((await rulesRes.json()).rules).toHaveLength(1);
+
+    const initialSettingsRes = await getSettings({ locals } as never);
+    expect((await initialSettingsRes.json()).settings).toEqual({ locale: 'sv' });
+
+    const patchSettingsReq = new Request('http://localhost/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locale: 'en' })
+    });
+    const patchSettingsRes = await patchSettings({ request: patchSettingsReq, locals } as never);
+    expect(patchSettingsRes.status).toBe(200);
+    expect((await patchSettingsRes.json()).settings).toEqual({ locale: 'en' });
 
     // Verify SSE stream delivers live events
     const abortController = new AbortController();
