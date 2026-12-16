@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SunIcon from '$lib/components/SunIcon.svelte';
+  import { colorTempToCss } from '$lib/client/light-color';
   import type { Device, PlaybackState } from '$lib/shared/types';
   import { hubStore } from '$lib/client/hub-store.svelte';
 
@@ -16,7 +18,11 @@
 
   const isOn = $derived(Boolean(device.state.on));
   const currentBrightness = $derived(brightnessDraft ?? device.state.brightness ?? 100);
+  const brightnessPercent = $derived(Math.max(0, Math.min(100, ((currentBrightness - 1) / 99) * 100)));
   const currentColorTemp = $derived(colorTempDraft ?? device.state.colorTemp ?? 2700);
+  const lightColor = $derived(
+    colorTempToCss(device.capabilities.includes('color_temp') ? currentColorTemp : undefined)
+  );
   const minColorTemp = $derived(device.state.colorTempMin ?? 2200);
   const maxColorTemp = $derived(device.state.colorTempMax ?? 4000);
   const playbackState = $derived((device.state.playbackState ?? 'idle') as PlaybackState);
@@ -63,7 +69,7 @@
 
 <article
   class="group relative flex flex-col justify-between rounded-2xl border p-4 transition-all duration-200 {device.kind === 'light' && isOn
-    ? 'border-amber-400/40 bg-gradient-to-b from-amber-500/10 to-slate-900/90 shadow-lg shadow-amber-500/5'
+    ? 'border-slate-400/50 bg-gradient-to-b from-slate-800/90 to-slate-900/95 shadow-lg shadow-slate-950/40'
     : device.kind === 'media_player' && playbackState === 'playing'
       ? 'border-sky-400/40 bg-gradient-to-b from-sky-500/10 to-slate-900/90'
       : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'}"
@@ -82,9 +88,9 @@
         {#if device.kind === 'light'}
           {isOn
             ? device.capabilities.includes('brightness')
-              ? `På · ${currentBrightness}%`
-              : 'På'
-            : 'Av'}
+              ? `Tänd · ${currentBrightness}%`
+              : 'Tänd'
+            : 'Släckt'}
           {#if isOn && device.capabilities.includes('color_temp')}
             · {currentColorTemp}K
           {/if}
@@ -110,13 +116,26 @@
         disabled={busy || !device.reachable}
         onclick={togglePower}
         aria-label={isOn ? `Släck ${device.name}` : `Tänd ${device.name}`}
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-all disabled:opacity-40 {isOn
-          ? 'border-amber-400/50 bg-amber-400 text-slate-950 shadow-md shadow-amber-400/20 hover:bg-amber-300'
-          : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-slate-600 hover:bg-slate-800'}"
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-all disabled:opacity-40 {device.kind === 'light'
+          ? isOn
+            ? 'border-slate-400/50 bg-slate-700/70 hover:bg-slate-700'
+            : 'border-slate-800 bg-slate-900 text-slate-500 hover:border-slate-700 hover:text-slate-300'
+          : isOn
+            ? 'border-amber-400/50 bg-amber-400 text-slate-950 shadow-md shadow-amber-400/20 hover:bg-amber-300'
+            : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:border-slate-600 hover:bg-slate-800'}"
       >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.364-5.364a9 9 0 1 1-12.728 0" />
-        </svg>
+        {#if device.kind === 'light'}
+          <span
+            class="inline-flex transition-colors duration-200"
+            style={isOn ? `color: ${lightColor};` : ''}
+          >
+            <SunIcon lit={isOn} />
+          </span>
+        {:else}
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.364-5.364a9 9 0 1 1-12.728 0" />
+          </svg>
+        {/if}
       </button>
     {:else if device.kind === 'media_player'}
       <span
@@ -146,7 +165,12 @@
             value={currentBrightness}
             disabled={!device.reachable}
             oninput={handleBrightnessInput}
-            class="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-slate-800 accent-amber-400"
+            style="background: linear-gradient(to right, {isOn
+              ? '#fbbf24'
+              : '#64748b'} 0%, {isOn
+              ? '#fbbf24'
+              : '#64748b'} {brightnessPercent}%, #1e293b {brightnessPercent}%, #1e293b 100%);"
+            class="h-1.5 w-full cursor-pointer appearance-none rounded-lg accent-amber-400"
           />
         </label>
       {/if}
