@@ -18,6 +18,7 @@ describe('Dirigera mapper', () => {
       isReachable: true,
       lastSeen: '2026-12-16T20:00:00Z',
       isHidden: false,
+      customIcon: 'lighting_floor_lamp',
       deviceSet: [],
       remoteLinks: [],
       adaptiveProfile: {},
@@ -51,6 +52,7 @@ describe('Dirigera mapper', () => {
 
     expect(mapped.id).toBe('dirigera:light-uuid-1');
     expect(mapped.name).toBe('Golvlampa');
+    expect(mapped.icon).toBe('lighting_floor_lamp');
     expect(mapped.roomId).toBe('dirigera:room-1');
     expect(mapped.roomName).toBe('Vardagsrum');
     expect(mapped.capabilities).toEqual(['power', 'brightness', 'color_temp']);
@@ -81,7 +83,8 @@ describe('Dirigera mapper', () => {
       id: 'dirigera:r1',
       integrationId: 'dirigera',
       externalId: 'r1',
-      name: 'Kök'
+      name: 'Kök',
+      icon: 'rooms_kitchen'
     });
 
     const scene = {

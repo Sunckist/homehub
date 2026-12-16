@@ -39,6 +39,7 @@ export class StateStore {
     const changedAttributes = getChangedStateKeys(existing.state, cloned.state);
     const metadataChanged =
       existing.name !== cloned.name ||
+      existing.icon !== cloned.icon ||
       existing.reachable !== cloned.reachable ||
       existing.roomId !== cloned.roomId ||
       existing.roomName !== cloned.roomName ||
@@ -61,7 +62,7 @@ export class StateStore {
   patchDeviceState(
     deviceId: string,
     patch: Partial<DeviceState>,
-    meta?: Partial<Pick<Device, 'name' | 'reachable' | 'roomId' | 'roomName'>>
+    meta?: Partial<Pick<Device, 'name' | 'icon' | 'reachable' | 'roomId' | 'roomName'>>
   ): Device | undefined {
     const existing = this.devices.get(deviceId);
     if (!existing) return undefined;

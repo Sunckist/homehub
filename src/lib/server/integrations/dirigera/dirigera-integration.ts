@@ -213,10 +213,19 @@ export class DirigeraIntegration implements Integration {
         const deviceId = makeEntityId(this.id, event.data.id);
         const attributes = event.data.attributes as Record<string, unknown> | undefined;
         const patch = extractDirigeraStatePatch(attributes);
-        const meta: { name?: string; reachable?: boolean; roomId?: string; roomName?: string } = {};
+        const meta: {
+          name?: string;
+          icon?: string;
+          reachable?: boolean;
+          roomId?: string;
+          roomName?: string;
+        } = {};
 
         if (typeof attributes?.customName === 'string' && attributes.customName.length > 0) {
           meta.name = attributes.customName;
+        }
+        if (typeof event.data.customIcon === 'string' && event.data.customIcon.length > 0) {
+          meta.icon = event.data.customIcon;
         }
         if (typeof event.data.isReachable === 'boolean') {
           meta.reachable = event.data.isReachable;

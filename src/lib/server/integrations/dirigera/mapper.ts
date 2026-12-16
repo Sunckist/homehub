@@ -20,7 +20,8 @@ export function mapDirigeraRoom(room: DirigeraRoom): Room {
     id: makeEntityId(DIRIGERA_INTEGRATION_ID, room.id),
     integrationId: DIRIGERA_INTEGRATION_ID,
     externalId: room.id,
-    name: room.name
+    name: room.name,
+    icon: room.icon
   };
 }
 
@@ -36,18 +37,22 @@ export function mapDirigeraScene(scene: DirigeraScene): Scene {
 
 export function mapDirigeraLight(light: DirigeraLight): Device {
   const canReceive = new Set(light.capabilities?.canReceive ?? []);
+  const hasCapabilitiesList = canReceive.size > 0;
   const capabilities: Capability[] = ['power'];
 
-  if (canReceive.has('lightLevel') || light.attributes.lightLevel !== undefined) {
+  if (canReceive.has('lightLevel') || (!hasCapabilitiesList && light.attributes.lightLevel !== undefined)) {
     capabilities.push('brightness');
   }
-  if (canReceive.has('colorTemperature') || light.attributes.colorTemperature !== undefined) {
+  if (
+    canReceive.has('colorTemperature') ||
+    (!hasCapabilitiesList && light.attributes.colorTemperature !== undefined)
+  ) {
     capabilities.push('color_temp');
   }
   if (
     canReceive.has('colorHue') ||
     canReceive.has('colorSaturation') ||
-    light.attributes.colorHue !== undefined
+    (!hasCapabilitiesList && light.attributes.colorHue !== undefined)
   ) {
     capabilities.push('color_hs');
   }
@@ -73,11 +78,14 @@ export function mapDirigeraLight(light: DirigeraLight): Device {
       : {})
   };
 
+  const icon = light.customIcon || light.deviceSet?.[0]?.icon || undefined;
+
   return {
     id: makeEntityId(DIRIGERA_INTEGRATION_ID, light.id),
     integrationId: DIRIGERA_INTEGRATION_ID,
     externalId: light.id,
     name: light.attributes.customName || light.attributes.model || light.id,
+    ...(icon ? { icon } : {}),
     roomId: light.room ? makeEntityId(DIRIGERA_INTEGRATION_ID, light.room.id) : undefined,
     roomName: light.room?.name,
     kind: 'light',
@@ -89,11 +97,14 @@ export function mapDirigeraLight(light: DirigeraLight): Device {
 }
 
 export function mapDirigeraOutlet(outlet: DirigeraOutlet): Device {
+  const icon = outlet.customIcon || outlet.deviceSet?.[0]?.icon || undefined;
+
   return {
     id: makeEntityId(DIRIGERA_INTEGRATION_ID, outlet.id),
     integrationId: DIRIGERA_INTEGRATION_ID,
     externalId: outlet.id,
     name: outlet.attributes.customName || outlet.attributes.model || outlet.id,
+    ...(icon ? { icon } : {}),
     roomId: outlet.room ? makeEntityId(DIRIGERA_INTEGRATION_ID, outlet.room.id) : undefined,
     roomName: outlet.room?.name,
     kind: 'outlet',
