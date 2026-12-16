@@ -1,30 +1,18 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import CompactLightCard from '$lib/components/CompactLightCard.svelte';
+  import CompactOutletCard from '$lib/components/CompactOutletCard.svelte';
   import DeviceCard from '$lib/components/DeviceCard.svelte';
+  import RoomIcon from '$lib/components/RoomIcon.svelte';
   import { hubStore } from '$lib/client/hub-store.svelte';
   import type { Device } from '$lib/shared/types';
 
   let selectedRoomId = $state<string>('all');
-  let lightCardMode = $state<'detailed' | 'compact'>('detailed');
-
-  onMount(() => {
-    const saved = localStorage.getItem('homehub:lightCardMode');
-    if (saved === 'compact' || saved === 'detailed') {
-      lightCardMode = saved;
-    }
-  });
-
-  function setLightCardMode(mode: 'detailed' | 'compact') {
-    lightCardMode = mode;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('homehub:lightCardMode', mode);
-    }
-  }
+  let selectedSceneId = $state<string>('');
 
   interface RoomGroup {
     id: string;
     name: string;
+    icon?: string;
     devices: Device[];
   }
 
@@ -32,7 +20,7 @@
     const byRoom = new Map<string, RoomGroup>();
 
     for (const room of hubStore.rooms) {
-      byRoom.set(room.id, { id: room.id, name: room.name, devices: [] });
+      byRoom.set(room.id, { id: room.id, name: room.name, icon: room.icon, devices: [] });
     }
 
     for (const device of hubStore.devices) {
@@ -50,84 +38,63 @@
     if (selectedRoomId === 'all') return groups;
     return groups.filter((g) => g.id === selectedRoomId);
   });
+
+  async function handleSceneSelect(event: Event) {
+    const select = event.currentTarget as HTMLSelectElement;
+    const sceneId = select.value;
+    if (!sceneId) return;
+
+    const scene = hubStore.scenes.find((s) => s.id === sceneId);
+    selectedSceneId = '';
+    select.value = '';
+    if (scene) {
+      await hubStore.triggerScene(scene);
+    }
+  }
 </script>
 
 <svelte:head>
   <title>Dashboard · HomeHub</title>
 </svelte:head>
 
-<div class="space-y-8">
-  <!-- Scenes -->
-  {#if hubStore.scenes.length > 0}
-    <section class="space-y-3">
-      <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">Scener</h2>
-      <div class="flex flex-wrap gap-2.5">
-        {#each hubStore.scenes as scene (scene.id)}
-          <button
-            type="button"
-            onclick={() => hubStore.triggerScene(scene)}
-            class="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 px-4 py-2.5 text-sm font-medium text-slate-200 transition-all hover:border-amber-400/40 hover:bg-slate-800 hover:text-white active:scale-[0.98]"
+<div class="space-y-6">
+  <!-- Top toolbar: Room filter & Scene selector -->
+  {#if hubStore.rooms.length > 1 || hubStore.scenes.length > 0}
+    <section class="flex flex-wrap items-center gap-3">
+      {#if hubStore.rooms.length > 1}
+        <label class="flex-1 sm:flex-none">
+          <span class="sr-only">Filtrera rum</span>
+          <select
+            bind:value={selectedRoomId}
+            aria-label="Filtrera rum"
+            class="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-3.5 text-base text-white transition-colors focus:border-amber-400 focus:outline-none sm:w-auto sm:py-2 sm:text-sm"
           >
-            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-            {scene.name}
-          </button>
-        {/each}
-      </div>
+            <option value="all">Alla rum</option>
+            {#each hubStore.rooms as room (room.id)}
+              <option value={room.id}>{room.name}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+
+      {#if hubStore.scenes.length > 0}
+        <label class="flex-1 sm:flex-none">
+          <span class="sr-only">Aktivera scen</span>
+          <select
+            value={selectedSceneId}
+            onchange={handleSceneSelect}
+            aria-label="Aktivera scen"
+            class="w-full rounded-xl border border-slate-700 bg-slate-900 py-2.5 pl-3.5 text-base text-white transition-colors focus:border-amber-400 focus:outline-none sm:w-auto sm:py-2 sm:text-sm"
+          >
+            <option value="">Aktivera scen...</option>
+            {#each hubStore.scenes as scene (scene.id)}
+              <option value={scene.id}>{scene.name}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
     </section>
   {/if}
-
-  <!-- Room filter tabs & card mode switcher -->
-  <section class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-wrap items-center gap-2">
-      {#if hubStore.rooms.length > 1}
-        <button
-          type="button"
-          onclick={() => (selectedRoomId = 'all')}
-          class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {selectedRoomId === 'all'
-            ? 'bg-white text-slate-950'
-            : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'}"
-        >
-          Alla rum
-        </button>
-        {#each hubStore.rooms as room (room.id)}
-          <button
-            type="button"
-            onclick={() => (selectedRoomId = room.id)}
-            class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors {selectedRoomId === room.id
-              ? 'bg-white text-slate-950'
-              : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700'}"
-          >
-            {room.name}
-          </button>
-        {/each}
-      {/if}
-    </div>
-
-    <div
-      class="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-1"
-      role="group"
-      aria-label="Kortstil för lampor"
-    >
-      <button
-        type="button"
-        onclick={() => setLightCardMode('detailed')}
-        class="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors {lightCardMode === 'detailed'
-          ? 'bg-slate-800 text-white'
-          : 'text-slate-400 hover:text-slate-200'}"
-      >
-        Detaljerade
-      </button>
-      <button
-        type="button"
-        onclick={() => setLightCardMode('compact')}
-        class="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors {lightCardMode === 'compact'
-          ? 'bg-slate-800 text-white'
-          : 'text-slate-400 hover:text-slate-200'}"
-      >
-        Kompakta
-      </button>
-    </div>
-  </section>
 
   <!-- Devices grouped by room -->
   {#if roomGroups.length === 0}
@@ -140,22 +107,21 @@
   {:else}
     <div class="space-y-8">
       {#each roomGroups as group (group.id)}
-        {@const allRoomLights = group.devices.filter((d) => d.kind === 'light')}
-        {@const otherDevices = group.devices.filter((d) => d.kind !== 'light')}
+        {@const compactTiles = group.devices.filter((d) => d.kind === 'light' || d.kind === 'outlet')}
+        {@const otherDevices = group.devices.filter((d) => d.kind !== 'light' && d.kind !== 'outlet')}
         <section class="space-y-3">
-          <h2 class="text-lg font-semibold text-white">{group.name}</h2>
+          <div class="flex items-center gap-2 text-slate-400">
+            <h2 class="text-lg font-semibold text-white">{group.name}</h2>
+            <RoomIcon icon={group.icon} class="h-5 w-5" />
+          </div>
 
-          {#if allRoomLights.length > 0}
-            <div
-              class="grid gap-3 {lightCardMode === 'compact'
-                ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5'
-                : 'grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'}"
-            >
-              {#each allRoomLights as device (device.id)}
-                {#if lightCardMode === 'compact'}
+          {#if compactTiles.length > 0}
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+              {#each compactTiles as device (device.id)}
+                {#if device.kind === 'light'}
                   <CompactLightCard {device} />
                 {:else}
-                  <DeviceCard {device} />
+                  <CompactOutletCard {device} />
                 {/if}
               {/each}
             </div>

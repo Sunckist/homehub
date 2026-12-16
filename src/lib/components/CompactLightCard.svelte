@@ -1,5 +1,5 @@
 <script lang="ts">
-  import SunIcon from '$lib/components/SunIcon.svelte';
+  import LightIcon from '$lib/components/LightIcon.svelte';
   import { hubStore } from '$lib/client/hub-store.svelte';
   import { colorTempToCss } from '$lib/client/light-color';
   import type { Device } from '$lib/shared/types';
@@ -38,9 +38,7 @@
   const canDim = $derived(device.capabilities.includes('brightness'));
   const canColorTemp = $derived(device.capabilities.includes('color_temp'));
   const currentBrightness = $derived(brightnessDraft ?? device.state.brightness ?? 100);
-  const lightColor = $derived(
-    colorTempToCss(canColorTemp ? (tempIndicator ?? device.state.colorTemp) : undefined)
-  );
+  const lightColor = $derived(colorTempToCss(tempIndicator ?? device.state.colorTemp));
 
   const colorTempSteps = $derived.by(() => {
     const rawMin = device.state.colorTempMin ?? 2200;
@@ -282,7 +280,12 @@
     style={isOn || dimming ? `color: ${lightColor};` : ''}
     aria-hidden="true"
   >
-    <SunIcon lit={isOn || dimming} brightness={canDim ? currentBrightness : 100} class="h-14 w-14" />
+    <LightIcon
+      icon={device.icon}
+      lit={isOn || dimming}
+      brightness={canDim ? currentBrightness : 100}
+      class="h-14 w-14"
+    />
   </span>
 
   <span class="w-full truncate text-sm font-medium text-white">{device.name}</span>
