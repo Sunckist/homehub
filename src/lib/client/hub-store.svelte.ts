@@ -166,6 +166,22 @@ class HubClientStore {
       case 'device.removed':
         this.devices = this.devices.filter((d) => d.id !== event.deviceId);
         break;
+      case 'scene.upserted': {
+        const idx = this.scenes.findIndex((s) => s.id === event.scene.id);
+        if (idx === -1) {
+          this.scenes = [...this.scenes, event.scene].sort((a, b) =>
+            a.name.localeCompare(b.name, 'sv')
+          );
+        } else {
+          const next = [...this.scenes];
+          next[idx] = event.scene;
+          this.scenes = next.sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+        }
+        break;
+      }
+      case 'scene.removed':
+        this.scenes = this.scenes.filter((s) => s.id !== event.sceneId);
+        break;
       case 'integration.status': {
         const idx = this.integrations.findIndex((i) => i.id === event.health.id);
         if (idx === -1) {

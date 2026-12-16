@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config';
 import { MockIntegration } from './integrations/mock/mock-integration';
 import { InMemoryRuleStore } from './rules/rule-store';
+import { InMemorySceneStore } from './scenes/scene-store';
 import { HomeHubRuntime } from './runtime';
 import { POST as sendCommand } from '../../routes/api/devices/[id]/command/+server';
 import { GET as listDevices } from '../../routes/api/devices/+server';
@@ -21,7 +22,8 @@ describe('Config & HomeHubRuntime & API routes', () => {
   it('serves devices, executes commands, creates rules, and streams SSE events', async () => {
     const hub = await HomeHubRuntime.create({
       integrations: [new MockIntegration()],
-      ruleStore: new InMemoryRuleStore()
+      ruleStore: new InMemoryRuleStore(),
+      sceneStore: new InMemorySceneStore()
     });
     await hub.start();
 

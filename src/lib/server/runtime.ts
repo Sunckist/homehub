@@ -8,10 +8,13 @@ import { MockIntegration } from './integrations/mock/mock-integration';
 import type { Clock } from './rules/clock';
 import { RuleEngine } from './rules/rule-engine';
 import { JsonFileRuleStore, type RuleStore } from './rules/rule-store';
+import { HubScenesService } from './scenes/hub-scenes';
+import { JsonFileSceneStore, type SceneStore } from './scenes/scene-store';
 
 export interface CreateRuntimeOptions {
   config?: HubConfig;
   ruleStore?: RuleStore;
+  sceneStore?: SceneStore;
   integrations?: Integration[];
   clock?: Clock;
 }
@@ -22,6 +25,7 @@ export class HomeHubRuntime {
   readonly integrations: IntegrationManager;
   readonly rules: RuleStore;
   readonly ruleEngine: RuleEngine;
+  readonly scenes: HubScenesService;
   private started = false;
 
   private constructor(deps: {
@@ -30,12 +34,14 @@ export class HomeHubRuntime {
     integrations: IntegrationManager;
     rules: RuleStore;
     ruleEngine: RuleEngine;
+    scenes: HubScenesService;
   }) {
     this.bus = deps.bus;
     this.state = deps.state;
     this.integrations = deps.integrations;
     this.rules = deps.rules;
     this.ruleEngine = deps.ruleEngine;
+    this.scenes = deps.scenes;
   }
 
   static async create(options: CreateRuntimeOptions = {}): Promise<HomeHubRuntime> {
@@ -63,6 +69,11 @@ export class HomeHubRuntime {
       }
     }
 
+    const sceneStore =
+      options.sceneStore ?? (await JsonFileSceneStore.load(join(config.dataDir, 'scenes.json')));
+    const scenes = new HubScenesService(sceneStore, integrationManager);
+    integrationManager.register(scenes);
+
     const rules =
       options.ruleStore ?? (await JsonFileRuleStore.load(join(config.dataDir, 'rules.json')));
     const ruleEngine = new RuleEngine({
@@ -78,7 +89,8 @@ export class HomeHubRuntime {
       state,
       integrations: integrationManager,
       rules,
-      ruleEngine
+      ruleEngine,
+      scenes
     });
   }
 
