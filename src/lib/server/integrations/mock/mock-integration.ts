@@ -19,9 +19,9 @@ export class MockIntegration implements Integration {
     const now = new Date().toISOString();
 
     const rooms: Room[] = [
-      { id: makeEntityId(this.id, 'living-room'), integrationId: this.id, externalId: 'living-room', name: 'Vardagsrum' },
-      { id: makeEntityId(this.id, 'kitchen'), integrationId: this.id, externalId: 'kitchen', name: 'Kök' },
-      { id: makeEntityId(this.id, 'bedroom'), integrationId: this.id, externalId: 'bedroom', name: 'Sovrum' }
+      { id: makeEntityId(this.id, 'living-room'), integrationId: this.id, externalId: 'living-room', name: 'Vardagsrum', icon: 'rooms_sofa' },
+      { id: makeEntityId(this.id, 'kitchen'), integrationId: this.id, externalId: 'kitchen', name: 'Kök', icon: 'rooms_kitchen' },
+      { id: makeEntityId(this.id, 'bedroom'), integrationId: this.id, externalId: 'bedroom', name: 'Sovrum', icon: 'rooms_bed' }
     ];
 
     for (const room of rooms) {
@@ -34,6 +34,7 @@ export class MockIntegration implements Integration {
         integrationId: this.id,
         externalId: 'sofa-lamp',
         name: 'Sofflampa',
+        icon: 'lighting_floor_lamp',
         roomId: makeEntityId(this.id, 'living-room'),
         roomName: 'Vardagsrum',
         kind: 'light',
@@ -47,6 +48,7 @@ export class MockIntegration implements Integration {
         integrationId: this.id,
         externalId: 'window-lamp',
         name: 'Fönsterlampa',
+        icon: 'lighting_pendant_light',
         roomId: makeEntityId(this.id, 'living-room'),
         roomName: 'Vardagsrum',
         kind: 'light',
@@ -73,6 +75,7 @@ export class MockIntegration implements Integration {
         integrationId: this.id,
         externalId: 'kitchen-ceiling',
         name: 'Taklampa',
+        icon: 'lighting_chandelier',
         roomId: makeEntityId(this.id, 'kitchen'),
         roomName: 'Kök',
         kind: 'light',
@@ -99,6 +102,7 @@ export class MockIntegration implements Integration {
         integrationId: this.id,
         externalId: 'bedside-lamp',
         name: 'Sänglampa',
+        icon: 'lighting_nightstand_light',
         roomId: makeEntityId(this.id, 'bedroom'),
         roomName: 'Sovrum',
         kind: 'light',

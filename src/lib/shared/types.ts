@@ -41,6 +41,7 @@ export interface Device {
   integrationId: string;
   externalId: string;
   name: string;
+  icon?: string;
   roomId?: string;
   roomName?: string;
   kind: DeviceKind;
@@ -55,6 +56,7 @@ export interface Room {
   integrationId: string;
   externalId: string;
   name: string;
+  icon?: string;
 }
 
 export interface Scene {
