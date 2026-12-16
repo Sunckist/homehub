@@ -21,9 +21,9 @@ describe('IntegrationManager', () => {
           id: 'fake:lamp-1',
           integrationId: 'fake',
           externalId: 'lamp-1',
-          name: 'Lampa 1',
+          name: 'Lamp 1',
           roomId: 'fake:room-1',
-          roomName: 'Vardagsrum',
+          roomName: 'Living Room',
           kind: 'light',
           reachable: true,
           capabilities: ['power', 'brightness'],
@@ -34,7 +34,7 @@ describe('IntegrationManager', () => {
           id: 'fake:scene-1',
           integrationId: 'fake',
           externalId: 'scene-1',
-          name: 'Kväll'
+          name: 'Evening'
         });
       },
       async stop() {},

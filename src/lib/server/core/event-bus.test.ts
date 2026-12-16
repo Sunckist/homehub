@@ -15,7 +15,7 @@ describe('EventBus', () => {
     });
 
     bus.emit({ type: 'device.removed', deviceId: 'mock:lamp-1' });
-    bus.emit({ type: 'scene.triggered', sceneId: 'mock:evening', sceneName: 'Kvällsmys' });
+    bus.emit({ type: 'scene.triggered', sceneId: 'mock:evening', sceneName: 'Evening Cozy' });
 
     expect(removedEvents).toEqual(['mock:lamp-1']);
     expect(allTypes).toEqual(['device.removed', 'scene.triggered']);

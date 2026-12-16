@@ -23,9 +23,9 @@ function createFixture(initialTime = '2026-12-16T20:30:00') {
         id: 'dirigera:sofa-lamp',
         integrationId: 'dirigera',
         externalId: 'sofa-lamp',
-        name: 'Sofflampa',
+        name: 'Sofa Lamp',
         roomId: 'dirigera:living-room',
-        roomName: 'Vardagsrum',
+        roomName: 'Living Room',
         kind: 'light',
         reachable: true,
         capabilities: ['power', 'brightness'],
@@ -53,9 +53,9 @@ function createFixture(initialTime = '2026-12-16T20:30:00') {
         id: 'googletv:living-room',
         integrationId: 'googletv',
         externalId: 'living-room',
-        name: 'Vardagsrum TV',
+        name: 'Living Room TV',
         roomId: 'dirigera:living-room',
-        roomName: 'Vardagsrum',
+        roomName: 'Living Room',
         kind: 'media_player',
         reachable: true,
         capabilities: ['media_playback'],
@@ -81,7 +81,7 @@ describe('RuleEngine', () => {
 
     await store.create({
       id: 'movie-mode',
-      name: 'Bioläge',
+      name: 'Movie Mode',
       enabled: true,
       cooldownMs: 5000,
       trigger: {
@@ -126,7 +126,7 @@ describe('RuleEngine', () => {
 
     await store.create({
       id: 'evening-only',
-      name: 'Bara kväll',
+      name: 'Evening Only',
       enabled: true,
       cooldownMs: 10_000,
       trigger: {

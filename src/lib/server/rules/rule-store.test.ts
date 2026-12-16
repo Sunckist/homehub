@@ -20,7 +20,7 @@ describe('JsonFileRuleStore', () => {
     expect(store.list()).toEqual([]);
 
     const created = await store.create({
-      name: 'Kvällsljus',
+      name: 'Evening Light',
       enabled: true,
       cooldownMs: 1000,
       trigger: {
@@ -39,17 +39,17 @@ describe('JsonFileRuleStore', () => {
 
     const reloaded = await JsonFileRuleStore.load(filePath);
     expect(reloaded.list()).toHaveLength(1);
-    expect(reloaded.get(created.id)?.name).toBe('Kvällsljus');
+    expect(reloaded.get(created.id)?.name).toBe('Evening Light');
     expect(reloaded.get(created.id)?.lastTriggeredAt).toBe('2026-12-16T20:15:00.000Z');
 
     await reloaded.update(created.id, {
       ...created,
-      name: 'Bioljus',
+      name: 'Movie Light',
       enabled: false
     });
 
     const reloaded2 = await JsonFileRuleStore.load(filePath);
-    expect(reloaded2.get(created.id)?.name).toBe('Bioljus');
+    expect(reloaded2.get(created.id)?.name).toBe('Movie Light');
     expect(reloaded2.get(created.id)?.enabled).toBe(false);
 
     expect(await reloaded2.delete(created.id)).toBe(true);

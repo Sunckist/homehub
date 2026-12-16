@@ -28,12 +28,12 @@ describe('Dirigera mapper', () => {
       },
       room: {
         id: 'room-1',
-        name: 'Vardagsrum',
+        name: 'Living Room',
         color: 'ikea_green_no_65',
         icon: 'rooms_sofa'
       },
       attributes: {
-        customName: 'Golvlampa',
+        customName: 'Floor Lamp',
         model: 'TRADFRI bulb',
         manufacturer: 'IKEA of Sweden',
         firmwareVersion: '1.0',
@@ -51,10 +51,10 @@ describe('Dirigera mapper', () => {
     const mapped = mapDirigeraLight(light);
 
     expect(mapped.id).toBe('dirigera:light-uuid-1');
-    expect(mapped.name).toBe('Golvlampa');
+    expect(mapped.name).toBe('Floor Lamp');
     expect(mapped.icon).toBe('lighting_floor_lamp');
     expect(mapped.roomId).toBe('dirigera:room-1');
-    expect(mapped.roomName).toBe('Vardagsrum');
+    expect(mapped.roomName).toBe('Living Room');
     expect(mapped.capabilities).toEqual(['power', 'brightness', 'color_temp']);
     expect(mapped.state).toEqual({
       on: true,
@@ -72,24 +72,24 @@ describe('Dirigera mapper', () => {
       deviceType: 'outlet',
       isReachable: true,
       lastSeen: '2026-12-16T20:00:00Z',
-      attributes: { customName: 'Kaffe', model: 'TRETAKT', isOn: false }
+      attributes: { customName: 'Coffee', model: 'TRETAKT', isOn: false }
     } as unknown as DirigeraOutlet;
 
     expect(mapDirigeraOutlet(outlet).kind).toBe('outlet');
     expect(mapDirigeraOutlet(outlet).state.on).toBe(false);
 
-    const room = { id: 'r1', name: 'Kök', color: 'ikea_blue_no_58', icon: 'rooms_kitchen' } as DirigeraRoom;
+    const room = { id: 'r1', name: 'Kitchen', color: 'ikea_blue_no_58', icon: 'rooms_kitchen' } as DirigeraRoom;
     expect(mapDirigeraRoom(room)).toEqual({
       id: 'dirigera:r1',
       integrationId: 'dirigera',
       externalId: 'r1',
-      name: 'Kök',
+      name: 'Kitchen',
       icon: 'rooms_kitchen'
     });
 
     const scene = {
       id: 's1',
-      info: { name: 'Godmorgon', icon: 'scenes_wake_up' },
+      info: { name: 'Good Morning', icon: 'scenes_wake_up' },
       type: 'userScene',
       actions: [],
       commands: []
@@ -98,7 +98,7 @@ describe('Dirigera mapper', () => {
       id: 'dirigera:s1',
       integrationId: 'dirigera',
       externalId: 's1',
-      name: 'Godmorgon',
+      name: 'Good Morning',
       icon: 'scenes_wake_up'
     });
 
@@ -118,7 +118,7 @@ describe('Dirigera mapper', () => {
       lastSeen: '2026-12-16T20:00:00Z',
       capabilities: { canSend: [], canReceive: ['isOn', 'lightLevel', 'colorTemperature'] },
       attributes: {
-        customName: 'Färglampa',
+        customName: 'Color Lamp',
         model: 'TRADFRI',
         isOn: true,
         lightLevel: 100,

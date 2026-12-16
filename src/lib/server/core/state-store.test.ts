@@ -8,9 +8,9 @@ function makeLamp(overrides: Partial<Device> = {}): Device {
     id: 'mock:lamp-1',
     integrationId: 'mock',
     externalId: 'lamp-1',
-    name: 'Sofflampa',
+    name: 'Sofa Lamp',
     roomId: 'mock:living-room',
-    roomName: 'Vardagsrum',
+    roomName: 'Living Room',
     kind: 'light',
     reachable: true,
     capabilities: ['power', 'brightness'],
@@ -61,15 +61,15 @@ describe('StateStore', () => {
     const bus = new EventBus();
     const store = new StateStore(bus);
 
-    store.upsertRoom({ id: 'mock:r1', integrationId: 'mock', externalId: 'r1', name: 'Kök' });
-    store.upsertScene({ id: 'mock:s1', integrationId: 'mock', externalId: 's1', name: 'Morgon' });
+    store.upsertRoom({ id: 'mock:r1', integrationId: 'mock', externalId: 'r1', name: 'Kitchen' });
+    store.upsertScene({ id: 'mock:s1', integrationId: 'mock', externalId: 's1', name: 'Morning' });
     store.upsertDevice(makeLamp());
     store.upsertDevice(
       makeLamp({
         id: 'dirigera:lamp-2',
         integrationId: 'dirigera',
         externalId: 'lamp-2',
-        name: 'Taklampa'
+        name: 'Ceiling Light'
       })
     );
 
