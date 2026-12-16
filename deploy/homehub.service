@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=pi
+User=homehub
 WorkingDirectory=/opt/homehub
 EnvironmentFile=/opt/homehub/.env
 Environment=NODE_ENV=production

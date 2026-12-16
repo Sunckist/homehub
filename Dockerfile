@@ -1,4 +1,4 @@
-# Multi-stage build (ARM64/Raspberry Pi 4 & AMD64 compatible)
+# Multi-stage build (ARM64 & AMD64 compatible)
 FROM node:22-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
