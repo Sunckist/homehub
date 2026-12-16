@@ -1,5 +1,16 @@
 <script lang="ts">
   import { hubStore } from '$lib/client/hub-store.svelte';
+  import {
+    formatActionHuman,
+    formatConditionHuman,
+    formatConditionTechnical,
+    formatTriggerHuman,
+    formatTriggerTechnical,
+    getConditionPresetsForDevice,
+    getTriggerPresetsForDevice,
+    matchConditionPreset,
+    matchTriggerPreset
+  } from '$lib/shared/rule-presets';
   import type {
     ComparisonOperator,
     PrimitiveValue,
@@ -27,6 +38,7 @@
   let enabled = $state(true);
   let cooldownMs = $state(2000);
   let triggerDeviceId = $state('');
+  let triggerPresetId = $state<string>('custom');
   let triggerAttribute = $state('playbackState');
   let triggerTo = $state('playing');
 
@@ -35,6 +47,7 @@
     | {
         type: 'device_state';
         deviceId: string;
+        presetId: string;
         attribute: string;
         operator: ComparisonOperator;
         value: string;
@@ -49,19 +62,24 @@
   let conditions = $state<SimpleConditionDraft[]>([]);
   let actions = $state<SimpleActionDraft[]>([]);
 
+  const controlClass =
+    'rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-white transition-colors focus:border-amber-400 focus:outline-none';
+
   const mockTv = $derived(hubStore.devices.find((d) => d.kind === 'media_player'));
   const firstLight = $derived(hubStore.devices.find((d) => d.kind === 'light'));
+  const selectedTriggerDevice = $derived(hubStore.devices.find((d) => d.id === triggerDeviceId));
+  const triggerPresets = $derived(getTriggerPresetsForDevice(selectedTriggerDevice));
 
-  function deviceName(id: string): string {
-    return hubStore.devices.find((d) => d.id === id)?.name ?? id;
+  function lookupDevice(id: string): Device | undefined {
+    return hubStore.devices.find((d) => d.id === id);
   }
 
-  function roomName(id: string): string {
-    return hubStore.rooms.find((r) => r.id === id)?.name ?? id;
+  function lookupRoom(id: string) {
+    return hubStore.rooms.find((r) => r.id === id);
   }
 
-  function sceneName(id: string): string {
-    return hubStore.scenes.find((s) => s.id === id)?.name ?? id;
+  function lookupScene(id: string) {
+    return hubStore.scenes.find((s) => s.id === id);
   }
 
   function parsePrimitive(raw: string): PrimitiveValue {
@@ -72,10 +90,13 @@
     return raw;
   }
 
-  function defaultAttributesFor(device?: Device): { attr: string; value: string } {
-    if (!device) return { attr: 'on', value: 'true' };
-    if (device.kind === 'media_player') return { attr: 'playbackState', value: 'playing' };
-    return { attr: 'on', value: 'true' };
+  function applyTriggerPreset(presetId: string, device?: Device) {
+    triggerPresetId = presetId;
+    if (presetId === 'custom') return;
+    const preset = getTriggerPresetsForDevice(device).find((p) => p.id === presetId);
+    if (!preset) return;
+    triggerAttribute = preset.attribute;
+    triggerTo = preset.to !== undefined ? String(preset.to) : '';
   }
 
   function openNewRule() {
@@ -87,9 +108,14 @@
 
     const defaultTriggerDev = mockTv ?? hubStore.devices[0];
     triggerDeviceId = defaultTriggerDev?.id ?? '';
-    const defaults = defaultAttributesFor(defaultTriggerDev);
-    triggerAttribute = defaults.attr;
-    triggerTo = defaults.value;
+    const presets = getTriggerPresetsForDevice(defaultTriggerDev);
+    if (presets[0]) {
+      applyTriggerPreset(presets[0].id, defaultTriggerDev);
+    } else {
+      triggerPresetId = 'custom';
+      triggerAttribute = 'on';
+      triggerTo = 'true';
+    }
 
     conditions = [];
     if (firstLight) {
@@ -113,15 +139,22 @@
     triggerAttribute = rule.trigger.attribute;
     triggerTo = rule.trigger.to !== undefined ? String(rule.trigger.to) : '';
 
+    const trigDevice = lookupDevice(rule.trigger.deviceId);
+    const matchedTrig = matchTriggerPreset(rule.trigger, trigDevice);
+    triggerPresetId = matchedTrig ? matchedTrig.id : 'custom';
+
     conditions = rule.conditions.flatMap<SimpleConditionDraft>((c) => {
       if (c.type === 'time_window') {
         return [{ type: 'time_window', after: c.after, before: c.before }];
       }
       if (c.type === 'device_state') {
+        const condDev = lookupDevice(c.deviceId);
+        const matched = matchConditionPreset(c, condDev);
         return [
           {
             type: 'device_state',
             deviceId: c.deviceId,
+            presetId: matched ? matched.id : 'custom',
             attribute: c.attribute,
             operator: c.operator,
             value: String(c.value)
@@ -136,7 +169,12 @@
         return { type: 'scene_trigger', sceneId: a.sceneId };
       }
       if (a.type === 'room_command') {
-        const on = a.command.type === 'set_power' ? a.command.on : (a.command.type === 'set_light' ? (a.command.on ?? true) : false);
+        const on =
+          a.command.type === 'set_power'
+            ? a.command.on
+            : a.command.type === 'set_light'
+              ? (a.command.on ?? true)
+              : false;
         return { type: 'room_power', roomId: a.roomId, on };
       }
       if (a.command.type === 'set_light') {
@@ -158,10 +196,47 @@
   }
 
   function handleTriggerDeviceChange() {
-    const dev = hubStore.devices.find((d) => d.id === triggerDeviceId);
-    const defaults = defaultAttributesFor(dev);
-    triggerAttribute = defaults.attr;
-    triggerTo = defaults.value;
+    const dev = lookupDevice(triggerDeviceId);
+    const presets = getTriggerPresetsForDevice(dev);
+    if (presets[0]) {
+      applyTriggerPreset(presets[0].id, dev);
+    } else {
+      triggerPresetId = 'custom';
+      triggerAttribute = 'on';
+      triggerTo = 'true';
+    }
+  }
+
+  function handleConditionDeviceChange(cond: Extract<SimpleConditionDraft, { type: 'device_state' }>) {
+    const dev = lookupDevice(cond.deviceId);
+    const presets = getConditionPresetsForDevice(dev);
+    if (presets[0]) {
+      applyConditionPreset(cond, presets[0].id);
+    } else {
+      cond.presetId = 'custom';
+    }
+  }
+
+  function applyConditionPreset(
+    cond: Extract<SimpleConditionDraft, { type: 'device_state' }>,
+    presetId: string
+  ) {
+    cond.presetId = presetId;
+    if (presetId === 'custom') return;
+    const preset = getConditionPresetsForDevice(lookupDevice(cond.deviceId)).find(
+      (p) => p.id === presetId
+    );
+    if (!preset) return;
+    cond.attribute = preset.attribute;
+    cond.operator = preset.operator;
+    if (preset.needsNumberInput) {
+      const currentNum = Number(cond.value);
+      cond.value = Number.isNaN(currentNum)
+        ? String(preset.defaultNumber ?? 50)
+        : String(currentNum);
+    } else if (preset.value !== undefined) {
+      cond.value = String(preset.value);
+    }
   }
 
   function addTimeCondition() {
@@ -171,9 +246,27 @@
   function addDeviceCondition() {
     const dev = firstLight ?? hubStore.devices[0];
     if (!dev) return;
+    const presets = getConditionPresetsForDevice(dev);
+    const first = presets[0];
     conditions = [
       ...conditions,
-      { type: 'device_state', deviceId: dev.id, attribute: 'on', operator: 'eq', value: 'true' }
+      first
+        ? {
+            type: 'device_state',
+            deviceId: dev.id,
+            presetId: first.id,
+            attribute: first.attribute,
+            operator: first.operator,
+            value: String(first.needsNumberInput ? (first.defaultNumber ?? 50) : first.value)
+          }
+        : {
+            type: 'device_state',
+            deviceId: dev.id,
+            presetId: 'custom',
+            attribute: 'on',
+            operator: 'eq',
+            value: 'true'
+          }
     ];
   }
 
@@ -357,53 +450,23 @@
     }
   }
 
-  function describeCondition(c: RuleCondition): string {
-    switch (c.type) {
-      case 'time_window':
-        return `Klockan är mellan ${c.after} och ${c.before}`;
-      case 'device_state':
-        return `${deviceName(c.deviceId)}.${c.attribute} ${c.operator} ${String(c.value)}`;
-      case 'all':
-        return `(${c.conditions.map(describeCondition).join(' OCH ')})`;
-      case 'any':
-        return `(${c.conditions.map(describeCondition).join(' ELLER ')})`;
-      case 'not':
-        return `INTE (${describeCondition(c.condition)})`;
-    }
-  }
-
   function describeAction(a: RuleAction): string {
-    switch (a.type) {
-      case 'scene_trigger':
-        return `Aktivera scenen "${sceneName(a.sceneId)}"`;
-      case 'room_command':
-        return `Rum ${roomName(a.roomId)} → ${a.command.type === 'set_power' ? (a.command.on ? 'Tänd' : 'Släck') : a.command.type}`;
-      case 'device_command': {
-        const target = deviceName(a.deviceId);
-        if (a.command.type === 'set_light') {
-          const parts = [];
-          if (a.command.on !== undefined) parts.push(a.command.on ? 'Tänd' : 'Släck');
-          if (a.command.brightness !== undefined) parts.push(`${a.command.brightness}%`);
-          if (a.command.colorTemp !== undefined) parts.push(`${a.command.colorTemp}K`);
-          return `${target} → ${parts.join(', ')}`;
-        }
-        if (a.command.type === 'set_power') {
-          return `${target} → ${a.command.on ? 'På' : 'Av'}`;
-        }
-        return `${target} → ${a.command.state}`;
-      }
-    }
+    return formatActionHuman(a, {
+      device: lookupDevice,
+      room: lookupRoom,
+      scene: lookupScene
+    });
   }
 </script>
 
 <svelte:head>
-  <title>Regler · HomeHub</title>
+  <title>Automationer · HomeHub</title>
 </svelte:head>
 
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-2xl font-semibold text-white">Regelmotor</h1>
+      <h1 class="text-2xl font-semibold text-white">Automationer</h1>
       <p class="mt-1 text-sm text-slate-400">
         Koppla ihop händelser och villkor (Om X och Y, gör Z) mellan dina integrationer.
       </p>
@@ -416,7 +479,7 @@
           onclick={createExampleMovieRule}
           class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 hover:border-slate-600 hover:bg-slate-800"
         >
-          + Exempelregel (Google TV)
+          + Exempel (Google TV)
         </button>
       {/if}
       <button
@@ -424,7 +487,7 @@
         onclick={openNewRule}
         class="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 shadow-sm hover:bg-amber-300"
       >
-        + Ny regel
+        + Ny automation
       </button>
     </div>
   </div>
@@ -434,52 +497,43 @@
       onsubmit={saveRule}
       class="space-y-6 rounded-2xl border border-slate-700 bg-slate-900/90 p-5 shadow-xl"
     >
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-white">
-          {editingId ? 'Redigera regel' : 'Skapa ny regel'}
-        </h2>
-        <button
-          type="button"
-          onclick={() => (showEditor = false)}
-          class="text-sm text-slate-400 hover:text-white"
-        >
-          Avbryt
-        </button>
-      </div>
+      <h2 class="text-lg font-semibold text-white">
+        {editingId ? 'Redigera automation' : 'Skapa ny automation'}
+      </h2>
 
       <div class="grid gap-4 sm:grid-cols-3">
         <label class="block sm:col-span-2">
-          <span class="text-xs font-medium text-slate-300">Regelnamn</span>
+          <span class="text-xs font-medium text-slate-300">Namn</span>
           <input
             type="text"
             required
             bind:value={name}
             placeholder="t.ex. Bioläge i vardagsrummet"
-            class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+            class="mt-1 w-full {controlClass}"
           />
         </label>
         <label class="block">
-          <span class="text-xs font-medium text-slate-300">Cooldown (ms)</span>
+          <span class="text-xs font-medium text-slate-300">Återaktivering tidigast efter (ms)</span>
           <input
             type="number"
             min="0"
             step="500"
             bind:value={cooldownMs}
-            class="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+            class="mt-1 w-full {controlClass}"
           />
         </label>
       </div>
 
       <!-- TRIGGER -->
       <div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-        <h3 class="text-xs font-semibold tracking-wider text-amber-400 uppercase">När (Trigger)</h3>
-        <div class="grid gap-3 sm:grid-cols-3">
+        <h3 class="text-xs font-semibold tracking-wider text-amber-400 uppercase">När (Händelse)</h3>
+        <div class="grid gap-3 sm:grid-cols-2">
           <label class="block">
             <span class="text-xs text-slate-400">Enhet</span>
             <select
               bind:value={triggerDeviceId}
               onchange={handleTriggerDeviceChange}
-              class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white"
+              class="mt-1 w-full {controlClass}"
             >
               {#each hubStore.devices as device}
                 <option value={device.id}>{device.name} ({device.roomName ?? device.integrationId})</option>
@@ -487,24 +541,62 @@
             </select>
           </label>
           <label class="block">
-            <span class="text-xs text-slate-400">Attribut</span>
-            <input
-              type="text"
-              bind:value={triggerAttribute}
-              placeholder="playbackState / on / brightness"
-              class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white"
-            />
-          </label>
-          <label class="block">
-            <span class="text-xs text-slate-400">Ändras till (valfritt)</span>
-            <input
-              type="text"
-              bind:value={triggerTo}
-              placeholder="playing / paused / true / false"
-              class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-sm text-white"
-            />
+            <span class="text-xs text-slate-400">Händelse</span>
+            <div class="mt-1 flex items-center gap-2">
+              <select
+                value={triggerPresetId}
+                onchange={(e) => applyTriggerPreset((e.currentTarget as HTMLSelectElement).value, selectedTriggerDevice)}
+                class="w-full {controlClass}"
+              >
+                {#each triggerPresets as preset}
+                  <option value={preset.id}>{preset.label}</option>
+                {/each}
+                <option value="custom">Eget attribut (avancerat)...</option>
+              </select>
+              {#if triggerPresetId !== 'custom'}
+                {@const techExpr = formatTriggerTechnical(triggerAttribute, triggerTo)}
+                <span class="group relative inline-flex shrink-0">
+                  <button
+                    type="button"
+                    aria-label="Tekniskt uttryck: {techExpr}"
+                    class="flex h-6 w-6 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-[11px] font-semibold text-slate-400 transition-colors hover:border-slate-500 hover:text-slate-200 focus:border-amber-400 focus:text-amber-300 focus:outline-none"
+                  >
+                    i
+                  </button>
+                  <span
+                    role="tooltip"
+                    class="pointer-events-none absolute right-0 bottom-full z-20 mb-2 hidden whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 shadow-lg group-hover:block group-focus-within:block"
+                  >
+                    {techExpr}
+                  </span>
+                </span>
+              {/if}
+            </div>
           </label>
         </div>
+
+        {#if triggerPresetId === 'custom'}
+          <div class="grid gap-3 border-t border-slate-800/70 pt-3 sm:grid-cols-2">
+            <label class="block">
+              <span class="text-xs text-slate-400">Attribut</span>
+              <input
+                type="text"
+                bind:value={triggerAttribute}
+                placeholder="t.ex. playbackState / on / brightness"
+                class="mt-1 w-full {controlClass}"
+              />
+            </label>
+            <label class="block">
+              <span class="text-xs text-slate-400">Ändras till (valfritt)</span>
+              <input
+                type="text"
+                bind:value={triggerTo}
+                placeholder="t.ex. playing / true / false"
+                class="mt-1 w-full {controlClass}"
+              />
+            </label>
+          </div>
+        {/if}
       </div>
 
       <!-- CONDITIONS -->
@@ -526,60 +618,99 @@
               onclick={addDeviceCondition}
               class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
             >
-              + Enhetstillstånd
+              + Enhetsvillkor
             </button>
           </div>
         </div>
 
         {#if conditions.length === 0}
-          <p class="text-xs text-slate-500">Inga extra villkor (körs alltid när triggern slår in).</p>
+          <p class="text-xs text-slate-500">Inga extra villkor (körs alltid när händelsen inträffar).</p>
         {:else}
           <div class="space-y-2">
             {#each conditions as cond, idx}
-              <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
+              <div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-3">
                 {#if cond.type === 'time_window'}
-                  <span class="text-xs text-slate-400">Tid mellan</span>
-                  <input
-                    type="time"
-                    bind:value={cond.after}
-                    class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
-                  <span class="text-xs text-slate-400">och</span>
-                  <input
-                    type="time"
-                    bind:value={cond.before}
-                    class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
+                  <span class="text-sm text-slate-400">Klockan är mellan</span>
+                  <input type="time" bind:value={cond.after} class={controlClass} />
+                  <span class="text-sm text-slate-400">och</span>
+                  <input type="time" bind:value={cond.before} class={controlClass} />
                 {:else}
+                  {@const condDevice = lookupDevice(cond.deviceId)}
+                  {@const condPresets = getConditionPresetsForDevice(condDevice)}
+                  {@const activePreset = condPresets.find((p) => p.id === cond.presetId)}
                   <select
                     bind:value={cond.deviceId}
-                    class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                    onchange={() => handleConditionDeviceChange(cond)}
+                    class={controlClass}
                   >
                     {#each hubStore.devices as device}
                       <option value={device.id}>{device.name}</option>
                     {/each}
                   </select>
-                  <input
-                    type="text"
-                    bind:value={cond.attribute}
-                    class="w-24 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
+
                   <select
-                    bind:value={cond.operator}
-                    class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                    value={cond.presetId}
+                    onchange={(e) => applyConditionPreset(cond, (e.currentTarget as HTMLSelectElement).value)}
+                    class={controlClass}
                   >
-                    <option value="eq">=</option>
-                    <option value="neq">!=</option>
-                    <option value="gt">&gt;</option>
-                    <option value="gte">&gt;=</option>
-                    <option value="lt">&lt;</option>
-                    <option value="lte">&lt;=</option>
+                    {#each condPresets as preset}
+                      <option value={preset.id}>{preset.label}</option>
+                    {/each}
+                    <option value="custom">Eget uttryck...</option>
                   </select>
-                  <input
-                    type="text"
-                    bind:value={cond.value}
-                    class="w-24 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
+
+                  {#if activePreset?.needsNumberInput}
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      bind:value={cond.value}
+                      class="w-20 {controlClass}"
+                    />
+                    {#if activePreset.unit}
+                      <span class="text-sm text-slate-400">{activePreset.unit}</span>
+                    {/if}
+                  {/if}
+
+                  {#if cond.presetId !== 'custom'}
+                    {@const condTech = formatConditionTechnical(cond.attribute, cond.operator, cond.value)}
+                    <span class="group relative inline-flex shrink-0">
+                      <button
+                        type="button"
+                        aria-label="Tekniskt uttryck: {condTech}"
+                        class="flex h-6 w-6 items-center justify-center rounded-full border border-slate-700 bg-slate-900 text-[11px] font-semibold text-slate-400 transition-colors hover:border-slate-500 hover:text-slate-200 focus:border-amber-400 focus:text-amber-300 focus:outline-none"
+                      >
+                        i
+                      </button>
+                      <span
+                        role="tooltip"
+                        class="pointer-events-none absolute left-1/2 bottom-full z-20 mb-2 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 shadow-lg group-hover:block group-focus-within:block"
+                      >
+                        {condTech}
+                      </span>
+                    </span>
+                  {:else}
+                    <input
+                      type="text"
+                      bind:value={cond.attribute}
+                      placeholder="attribut"
+                      class="w-28 {controlClass}"
+                    />
+                    <select bind:value={cond.operator} class={controlClass}>
+                      <option value="eq">=</option>
+                      <option value="neq">≠</option>
+                      <option value="gt">&gt;</option>
+                      <option value="gte">≥</option>
+                      <option value="lt">&lt;</option>
+                      <option value="lte">≤</option>
+                    </select>
+                    <input
+                      type="text"
+                      bind:value={cond.value}
+                      placeholder="värde"
+                      class="w-28 {controlClass}"
+                    />
+                  {/if}
                 {/if}
                 <button
                   type="button"
@@ -640,70 +771,65 @@
 
         <div class="space-y-2">
           {#each actions as action, idx}
-            <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
+            <div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-3">
               {#if action.type === 'device_light'}
-                <select
-                  bind:value={action.deviceId}
-                  class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                >
+                <select bind:value={action.deviceId} class={controlClass}>
                   {#each hubStore.devices.filter((d) => d.kind === 'light') as light}
                     <option value={light.id}>{light.name}</option>
                   {/each}
                 </select>
-                <label class="flex items-center gap-1 text-xs text-slate-300">
-                  <input type="checkbox" bind:checked={action.on} />
-                  Tänd
-                </label>
-                <label class="flex items-center gap-1 text-xs text-slate-300">
-                  Ljusstyrka:
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={action.on}
+                  onclick={() => (action.on = !action.on)}
+                  class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors {action.on
+                    ? 'border-amber-400/40 bg-amber-400/15 text-amber-200'
+                    : 'border-slate-700 bg-slate-900 text-slate-400'}"
+                >
+                  <span
+                    class="inline-block h-2 w-2 rounded-full {action.on
+                      ? 'bg-amber-400'
+                      : 'bg-slate-600'}"
+                  ></span>
+                  {action.on ? 'Tänd' : 'Släck'}
+                </button>
+                <label class="flex items-center gap-2 text-sm text-slate-400">
+                  <span>Ljusstyrka:</span>
                   <input
                     type="number"
                     min="0"
                     max="100"
                     bind:value={action.brightness}
-                    class="w-16 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />%
+                    class="w-20 {controlClass}"
+                  />
+                  <span>%</span>
                 </label>
               {:else if action.type === 'device_power'}
-                <select
-                  bind:value={action.deviceId}
-                  class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                >
+                <select bind:value={action.deviceId} class={controlClass}>
                   {#each hubStore.devices.filter((d) => d.capabilities.includes('power')) as dev}
                     <option value={dev.id}>{dev.name}</option>
                   {/each}
                 </select>
-                <select
-                  bind:value={action.on}
-                  class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                >
+                <select bind:value={action.on} class={controlClass}>
                   <option value={true}>Slå på</option>
                   <option value={false}>Slå av</option>
                 </select>
               {:else if action.type === 'scene_trigger'}
-                <span class="text-xs text-slate-400">Aktivera scen:</span>
-                <select
-                  bind:value={action.sceneId}
-                  class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                >
+                <span class="text-sm text-slate-400">Aktivera scen:</span>
+                <select bind:value={action.sceneId} class={controlClass}>
                   {#each hubStore.scenes as scene}
                     <option value={scene.id}>{scene.name}</option>
                   {/each}
                 </select>
               {:else if action.type === 'room_power'}
-                <span class="text-xs text-slate-400">Rum:</span>
-                <select
-                  bind:value={action.roomId}
-                  class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                >
+                <span class="text-sm text-slate-400">Rum:</span>
+                <select bind:value={action.roomId} class={controlClass}>
                   {#each hubStore.rooms as room}
                     <option value={room.id}>{room.name}</option>
                   {/each}
                 </select>
-                <select
-                  bind:value={action.on}
-                  class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                >
+                <select bind:value={action.on} class={controlClass}>
                   <option value={true}>Tänd alla</option>
                   <option value={false}>Släck alla</option>
                 </select>
@@ -734,7 +860,7 @@
           disabled={saving}
           class="rounded-xl bg-amber-400 px-5 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
         >
-          {saving ? 'Sparar...' : editingId ? 'Spara ändringar' : 'Skapa regel'}
+          {saving ? 'Sparar...' : editingId ? 'Spara ändringar' : 'Skapa automation'}
         </button>
       </div>
     </form>
@@ -742,23 +868,29 @@
 
   {#if rules.length === 0}
     <div class="rounded-2xl border border-dashed border-slate-800 p-10 text-center">
-      <p class="text-slate-300">Inga regler skapade ännu.</p>
+      <p class="text-slate-300">Inga automationer skapade ännu.</p>
       <p class="mt-1 text-sm text-slate-500">
-        Skapa din första automatisering eller testa med exempelregeln för Google TV.
+        Skapa din första automation eller testa med exemplet för Google TV.
       </p>
     </div>
   {:else}
     <div class="space-y-3">
       {#each rules as rule (rule.id)}
-        <article class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <article
+          class="rounded-2xl border p-4 transition-all {rule.enabled
+            ? 'border-slate-800 bg-slate-900/70'
+            : 'border-slate-800/50 bg-slate-900/30'}"
+        >
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div class={rule.enabled ? '' : 'opacity-55'}>
               <div class="flex items-center gap-2.5">
-                <h2 class="text-base font-semibold text-white">{rule.name}</h2>
+                <h2 class="text-base font-semibold {rule.enabled ? 'text-white' : 'text-slate-400'}">
+                  {rule.name}
+                </h2>
                 <span
                   class="rounded-full px-2 py-0.5 text-[11px] font-medium {rule.enabled
                     ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-slate-800 text-slate-400'}"
+                    : 'bg-slate-800/80 text-slate-400'}"
                 >
                   {rule.enabled ? 'Aktiv' : 'Pausad'}
                 </span>
@@ -772,57 +904,79 @@
               <button
                 type="button"
                 onclick={() => toggleRuleEnabled(rule)}
-                class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors {rule.enabled
+                  ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'}"
               >
-                {rule.enabled ? 'Pausa' : 'Aktivera'}
+                {#if rule.enabled}
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6v12m4-12v12" />
+                  </svg>
+                  <span>Pausa</span>
+                {:else}
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
+                  </svg>
+                  <span>Aktivera</span>
+                {/if}
               </button>
               <button
                 type="button"
                 onclick={() => testRule(rule)}
-                class="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-300 hover:bg-amber-500/20"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300 transition-colors hover:bg-amber-500/20"
               >
-                Testkör
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" />
+                </svg>
+                <span>Testkör</span>
               </button>
               <button
                 type="button"
                 onclick={() => openEditRule(rule)}
-                class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-700"
               >
-                Redigera
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l2.651 2.651M6 18l1.2-4.2L16.862 4.487a1.875 1.875 0 0 1 2.651 2.651L9.85 16.8 6 18z" />
+                </svg>
+                <span>Redigera</span>
               </button>
               <button
                 type="button"
                 onclick={() => deleteRule(rule)}
-                class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-300 hover:bg-rose-500/20"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/20"
               >
-                Ta bort
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16m-10 4v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+                </svg>
+                <span>Ta bort</span>
               </button>
             </div>
           </div>
 
-          <dl class="mt-4 grid gap-2 border-t border-slate-800/80 pt-3 text-xs sm:grid-cols-3">
+          <dl
+            class="mt-4 grid gap-2 border-t border-slate-800/80 pt-3 text-xs transition-opacity sm:grid-cols-3 {rule.enabled
+              ? ''
+              : 'opacity-45 grayscale'}"
+          >
             <div>
               <dt class="font-semibold text-amber-400">NÄR</dt>
-              <dd class="mt-0.5 text-slate-300">
-                {deviceName(rule.trigger.deviceId)}.{rule.trigger.attribute}
-                {#if rule.trigger.to !== undefined}
-                  → <span class="font-mono text-white">{String(rule.trigger.to)}</span>
-                {/if}
+              <dd class="mt-0.5 text-slate-200">
+                {formatTriggerHuman(rule.trigger, lookupDevice(rule.trigger.deviceId))}
               </dd>
             </div>
             <div>
               <dt class="font-semibold text-sky-400">OM</dt>
-              <dd class="mt-0.5 text-slate-300">
+              <dd class="mt-0.5 text-slate-200">
                 {#if rule.conditions.length === 0}
                   <span class="text-slate-500">Alltid</span>
                 {:else}
-                  {rule.conditions.map(describeCondition).join(' OCH ')}
+                  {rule.conditions.map((c) => formatConditionHuman(c, lookupDevice)).join(' OCH ')}
                 {/if}
               </dd>
             </div>
             <div>
               <dt class="font-semibold text-emerald-400">GÖR</dt>
-              <dd class="mt-0.5 text-slate-300">
+              <dd class="mt-0.5 text-slate-200">
                 {rule.actions.map(describeAction).join(' · ')}
               </dd>
             </div>
